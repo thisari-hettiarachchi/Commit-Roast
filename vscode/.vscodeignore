@@ -1,0 +1,7 @@
+**
+!bin/**
+!dist/*.js
+!media/**
+!CHANGELOG.md
+!LICENSE
+!README.md
