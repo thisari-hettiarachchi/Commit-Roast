@@ -1,0 +1,177 @@
+/// A file that is part of the commit.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Change {
+    pub kind: ChangeKind,
+    /// The path from the top of the repository, separated by `/`.
+    pub path: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChangeKind {
+    Added,
+    Modified,
+    Deleted,
+    Renamed,
+}
+
+const LOCK_FILES: &[&str] = &[
+    "Cargo.lock",
+    "Gemfile.lock",
+    "composer.lock",
+    "go.sum",
+    "package-lock.json",
+    "pnpm-lock.yaml",
+    "poetry.lock",
+    "uv.lock",
+    "yarn.lock",
+];
+
+const BUILD_FILES: &[&str] = &[
+    "CMakeLists.txt",
+    "Cargo.toml",
+    "Dockerfile",
+    "Gemfile",
+    "Makefile",
+    "build.gradle",
+    "build.gradle.kts",
+    "composer.json",
+    "go.mod",
+    "package.json",
+    "pom.xml",
+    "pyproject.toml",
+    "requirements.txt",
+];
+
+const CI_PATHS: &[&str] = &[
+    ".github/workflows/",
+    ".buildkite/",
+    ".circleci/",
+    ".gitlab-ci.yml",
+    "Jenkinsfile",
+    "azure-pipelines.yml",
+];
+
+/// Folders that are too common to be a useful scope.
+const GENERIC_FOLDERS: &[&str] = &[
+    "__tests__",
+    "app",
+    "apps",
+    "crates",
+    "doc",
+    "docs",
+    "internal",
+    "lib",
+    "main",
+    "packages",
+    "pkg",
+    "source",
+    "spec",
+    "src",
+    "test",
+    "tests",
+    "workflows",
+];
+
+/// Extensions that can be left out without making a file name unclear.
+const CODE_EXTENSIONS: &[&str] = &[
+    "c", "cpp", "cs", "css", "dart", "go", "h", "hpp", "html", "java", "js", "jsx", "kt", "md",
+    "mdx", "php", "py", "rb", "rs", "scss", "sh", "sql", "svelte", "swift", "ts", "tsx", "vue",
+];
+
+/// File names that only mean something together with their folder.
+const GENERIC_STEMS: &[&str] = &["__init__", "index", "lib", "main", "mod"];
+
+fn file_name(path: &str) -> &str {
+    path.rsplit('/').next().unwrap_or(path)
+}
+
+fn folders(path: &str) -> Vec<&str> {
+    let mut parts: Vec<&str> = path.split('/').collect();
+    parts.pop();
+    parts
+}
+
+pub(crate) fn is_lock_file(path: &str) -> bool {
+    LOCK_FILES.contains(&file_name(path))
+}
+
+/// Returns the type that fits a single file, if the path makes it clear.
+fn type_of(path: &str) -> Option<&'static str> {
+    let name = file_name(path);
+    let folders = folders(path);
+    let in_folder = |names: &[&str]| folders.iter().any(|folder| names.contains(folder));
+    let stem = name.rsplit_once('.').map_or(name, |(stem, _)| stem);
+
+    if CI_PATHS.iter().any(|ci| path.starts_with(ci)) {
+        Some("ci")
+    } else if [".md", ".mdx", ".rst", ".adoc"]
+        .iter()
+        .any(|end| name.ends_with(end))
+        || name == "LICENSE"
+        || in_folder(&["doc", "docs"])
+    {
+        Some("docs")
+    } else if in_folder(&["__tests__", "spec", "test", "tests"])
+        || [".test", ".spec", "_test"]
+            .iter()
+            .any(|end| stem.ends_with(end))
+        || stem.starts_with("test_")
+    {
+        Some("test")
+    } else if is_lock_file(path) || BUILD_FILES.contains(&name) {
+        Some("build")
+    } else {
+        None
+    }
+}
+
+/// Returns the type that fits every file, if there is one.
+pub(crate) fn common_type(changes: &[Change]) -> Option<&'static str> {
+    let kind = type_of(&changes.first()?.path)?;
+    changes
+        .iter()
+        .all(|change| type_of(&change.path) == Some(kind))
+        .then_some(kind)
+}
+
+/// Returns the deepest folder that holds every file, if its name is useful.
+pub(crate) fn common_scope(changes: &[Change]) -> Option<String> {
+    let mut common = folders(&changes.first()?.path);
+    for change in changes {
+        let shared = folders(&change.path)
+            .iter()
+            .zip(&common)
+            .take_while(|(a, b)| a == b)
+            .count();
+        common.truncate(shared);
+    }
+
+    let scope = common.last()?.to_lowercase();
+    let usable = is_scope_name(&scope) && !GENERIC_FOLDERS.contains(&scope.as_str());
+    usable.then_some(scope)
+}
+
+pub(crate) fn is_scope_name(text: &str) -> bool {
+    text.starts_with(|c: char| c.is_alphanumeric())
+        && text
+            .chars()
+            .all(|c| c.is_alphanumeric() || matches!(c, '-' | '_'))
+}
+
+/// A short name for a file: `login` for `src/auth/login.rs`.
+///
+/// Keeps the extension when the rest would be unclear.
+pub(crate) fn display_name(path: &str, is_unclear: impl Fn(&str) -> bool) -> &str {
+    let name = file_name(path);
+    match name.rsplit_once('.') {
+        Some((stem, extension))
+            if CODE_EXTENSIONS.contains(&extension)
+                && !stem.is_empty()
+                && !GENERIC_STEMS.contains(&stem)
+                && !is_unclear(stem) =>
+        {
+            stem
+        }
+        _ => name,
+    }
+}

@@ -1,4 +1,5 @@
-use crate::message::{description_after_type, subject};
+use crate::message::{split_type, subject, words};
+use crate::verbs::imperative_of;
 
 const MAX_SUBJECT_CHARS: usize = 72;
 
@@ -53,57 +54,6 @@ const VAGUE_WORDS: &[&str] = &[
     "works",
 ];
 
-/// Common verb forms that should be imperative, such as "added" for "add".
-///
-/// This is a list because endings alone would also catch words like "embed".
-const NOT_IMPERATIVE: &[&str] = &[
-    "added",
-    "adding",
-    "adds",
-    "changed",
-    "changes",
-    "changing",
-    "created",
-    "creates",
-    "creating",
-    "deleted",
-    "deletes",
-    "deleting",
-    "fixed",
-    "fixes",
-    "fixing",
-    "implemented",
-    "implementing",
-    "implements",
-    "improved",
-    "improves",
-    "improving",
-    "made",
-    "makes",
-    "making",
-    "moved",
-    "moves",
-    "moving",
-    "refactored",
-    "refactoring",
-    "refactors",
-    "removed",
-    "removes",
-    "removing",
-    "renamed",
-    "renames",
-    "renaming",
-    "replaced",
-    "replaces",
-    "replacing",
-    "updated",
-    "updates",
-    "updating",
-    "used",
-    "uses",
-    "using",
-];
-
 /// Something wrong with a commit message, from worst to mildest.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Problem {
@@ -149,8 +99,8 @@ impl Problem {
 /// Only the first line with text is checked.
 pub fn check(message: &str) -> Vec<Problem> {
     let subject = subject(message);
-    let typed = description_after_type(subject);
-    let description = typed.unwrap_or(subject);
+    let typed = split_type(subject);
+    let description = typed.as_ref().map_or(subject, |typed| typed.description);
 
     if description.is_empty() {
         return vec![Problem::Empty];
@@ -185,28 +135,18 @@ pub fn score(problems: &[Problem]) -> u8 {
     10u8.saturating_sub(penalty).max(1)
 }
 
-/// Lowercase words without the punctuation around them.
-fn words(text: &str) -> impl Iterator<Item = String> + '_ {
-    text.split_whitespace()
-        .map(|word| {
-            word.trim_matches(|c: char| !c.is_alphanumeric())
-                .to_lowercase()
-        })
-        .filter(|word| !word.is_empty())
-}
-
 /// Also true for text with no words at all, such as "...".
-fn is_vague(description: &str) -> bool {
+pub(crate) fn is_vague(description: &str) -> bool {
     words(description).all(|word| VAGUE_WORDS.contains(&word.as_str()))
 }
 
 /// Only ASCII, because some languages do not put spaces between words.
-fn is_too_short(description: &str) -> bool {
+pub(crate) fn is_too_short(description: &str) -> bool {
     description.is_ascii() && words(description).count() < 2
 }
 
 /// Needs two words, so a lone acronym such as "CSS" is fine.
-fn is_shouting(description: &str) -> bool {
+pub(crate) fn is_shouting(description: &str) -> bool {
     let mut letters = description.chars().filter(|c| c.is_alphabetic()).peekable();
     words(description).count() > 1
         && letters.peek().is_some()
@@ -216,5 +156,5 @@ fn is_shouting(description: &str) -> bool {
 fn is_not_imperative(description: &str) -> bool {
     words(description)
         .next()
-        .is_some_and(|word| NOT_IMPERATIVE.contains(&word.as_str()))
+        .is_some_and(|word| imperative_of(&word).is_some())
 }
