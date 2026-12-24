@@ -1,4 +1,8 @@
-use commit_roast::{Change, ChangeKind, generate};
+use commit_roast::{Change, ChangeKind, Hints};
+
+fn generate(changes: &[Change]) -> Option<String> {
+    commit_roast::generate(changes, &Hints::default())
+}
 
 fn change(kind: ChangeKind, path: &str, patch: &str) -> Change {
     Change {

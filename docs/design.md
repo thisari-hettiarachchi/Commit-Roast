@@ -66,8 +66,17 @@ subject: functions, document sections, styles, and the names of settings and
 packages. Values of settings are never shown, because they can be secret. Files
 with nothing to name are listed by name only.
 
-The rules cannot know why a change was made, so the suggestion is a starting
-point to edit.
+The files show what changed, not why, so the rest comes from the user. The type is
+the first of these that is known:
+
+1. The type that the user chose (`--type`, or **Type** in the panel)
+2. The kind of files, if they are all docs, tests, CI or build files
+3. `fix`, if the reason has a word such as "crashed" or "wrong"
+4. The branch, such as `fix/login-crash`
+5. A guess from the change: new code is `feat`, removed code is `refactor`
+
+The reason (`--why`, or **Why** in the panel) stands below the subject. If the files
+are split, the type and the reason belong to the code.
 
 ## Secrets
 

@@ -6,8 +6,9 @@
 use std::fmt::Display;
 
 use crate::files::{Change, ChangeKind, extension, file_name, is_lock_file, is_test, main_changes};
+use crate::hints::Hints;
 use crate::lists::list;
-use crate::suggest::suggest;
+use crate::suggest::suggest_with;
 use crate::symbols::{Symbol, collect, is_code, is_rename, surrounding};
 
 const MAX_FILES: usize = 10;
@@ -20,11 +21,15 @@ const GENERIC_KEYS: &[&str] = &[
     "env", "id", "if", "key", "name", "on", "run", "steps", "type", "uses", "value", "with",
 ];
 
-/// Writes a whole message: a subject, and a list of what changed.
+/// Writes a whole message: a subject, the reason, and a list of what changed.
 ///
 /// Returns `None` if there is nothing useful to say.
-pub fn generate(changes: &[Change]) -> Option<String> {
-    let subject = suggest("", changes)?;
+pub fn generate(changes: &[Change], hints: &Hints) -> Option<String> {
+    let subject = suggest_with("", changes, hints)?;
+    let mut message = subject.clone();
+    if let Some(reason) = hints.reason_line() {
+        message.push_str(&format!("\n\n{reason}"));
+    }
 
     let main = main_changes(changes);
     let is_main = |change: &Change| main.iter().any(|other| std::ptr::eq(*other, change));
@@ -37,11 +42,11 @@ pub fn generate(changes: &[Change]) -> Option<String> {
         let named = named_changes(only).describe();
         let is_repeat = named.is_none_or(|named| subject.ends_with(&format!(": {named}")));
         if is_repeat && only.kind != ChangeKind::Renamed {
-            return Some(subject);
+            return Some(message);
         }
     }
 
-    let mut message = format!("{subject}\n");
+    message.push('\n');
     for change in files.iter().take(MAX_FILES) {
         let name = file_name(&change.path);
         let is_repeated = files

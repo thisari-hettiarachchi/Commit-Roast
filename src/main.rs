@@ -4,13 +4,15 @@ mod hook;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use clap::builder::PossibleValuesParser;
 use clap::error::ErrorKind;
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use commit_roast::{
-    Change, ChangeKind, Part, Secret, Spice, check, find_secrets, generate, is_generated, roast,
-    score, split, subject, suggest, without_comments,
+    Change, ChangeKind, Hints, Part, Secret, Spice, TYPES, check, find_secrets, generate,
+    is_generated, roast, score, split, subject, suggest, without_comments,
 };
 use serde::Serialize;
 
@@ -41,7 +43,20 @@ enum Action {
     /// Roast the last commit
     Last,
     /// Print a message for the staged files
-    Generate,
+    Generate {
+        /// The type of the change [default: guessed]
+        #[arg(long = "type", value_name = "TYPE", value_parser = PossibleValuesParser::new(TYPES))]
+        kind: Option<String>,
+
+        /// Why you made the change, added below the first line
+        #[arg(
+            long,
+            value_name = "REASON",
+            default_value = "",
+            hide_default_value = true
+        )]
+        why: String,
+    },
     /// Roast every new commit in this repository
     Install,
     /// Stop roasting new commits in this repository
@@ -83,7 +98,7 @@ fn run(cli: Cli) -> Result<String, String> {
             cli.json,
         ),
         Some(Action::Last) => roast_last_commit(level(cli.spice)?, cli.json),
-        Some(Action::Generate) => generate_message(cli.json),
+        Some(Action::Generate { kind, why }) => generate_message(kind.as_deref(), &why, cli.json),
         Some(Action::Hook { file }) => roast_message_file(&file, level(cli.spice)?),
         Some(Action::Install) => hook::install(cli.spice).map(|path| {
             format!(
@@ -242,11 +257,19 @@ fn roast_message_file(file: &Path, spice: Spice) -> Result<String, String> {
     Ok(text)
 }
 
-fn generate_message(json: bool) -> Result<String, String> {
+fn generate_message(kind: Option<&str>, reason: &str, json: bool) -> Result<String, String> {
+    // Git can be slow to start, so this does not wait for one after the other.
+    let branch = thread::spawn(git::current_branch);
     let changes = git::staged_changes()?;
+    let branch = branch.join().unwrap_or_default();
+    let hints = Hints {
+        kind,
+        reason,
+        branch: &branch,
+    };
     let secrets = find_secrets(&changes);
-    let parts = split(&changes);
-    let message = generate(&changes).map(|text| printable_lines(&text));
+    let parts = split(&changes, &hints);
+    let message = generate(&changes, &hints).map(|text| printable_lines(&text));
     if json {
         let files = changes
             .into_iter()

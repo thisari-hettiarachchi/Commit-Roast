@@ -14,6 +14,13 @@ pub fn staged_changes() -> Result<Vec<Change>, String> {
     changes(&["diff", "--cached"])
 }
 
+/// Returns the current branch, or nothing if there is none.
+pub fn current_branch() -> String {
+    run(&["symbolic-ref", "--quiet", "--short", "HEAD"])
+        .map(|name| name.trim_end().to_string())
+        .unwrap_or_default()
+}
+
 /// Returns the latest commit that is not a merge.
 pub fn last_commit() -> Result<Commit, String> {
     require_repository()?;

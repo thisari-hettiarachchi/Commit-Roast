@@ -6,6 +6,7 @@ import type { GitApi, Repository } from "./git.ts";
 import {
   describeSecret,
   type FromPanel,
+  type Hints,
   type Secret,
   type Settings,
   type Task,
@@ -36,6 +37,7 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
   /** The repository on screen, so a commit never goes to another one. */
   private shown: Repository | undefined;
   private isCommitting = false;
+  private hints: Hints = { type: null, why: "" };
   /** How the last commit ended, if the panel was hidden at that moment. */
   private missedResult: ToPanel | undefined;
 
@@ -109,6 +111,7 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
     switch (message.type) {
       case "ready":
         this.isReady = true;
+        this.hints = message.hints;
         this.sendSettings();
         if (this.generateWhenReady) {
           this.generateWhenReady = false;
@@ -124,7 +127,12 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
         }
         break;
       case "generate":
+        this.hints = message.hints;
         await this.generate();
+        break;
+      case "hints":
+        this.hints = message.hints;
+        this.refreshSoon();
         break;
       case "judge":
         await this.judge(message.message);
@@ -206,7 +214,11 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
     }
 
     try {
-      const result = await this.engine.generate(repository.rootUri.fsPath, this.git.git.path);
+      const result = await this.engine.generate(
+        repository.rootUri.fsPath,
+        this.git.git.path,
+        this.hints,
+      );
       if (request === this.latestRequest) {
         this.shown = repository;
         const name = repositories.length > 1 ? basename(repository.rootUri.fsPath) : null;

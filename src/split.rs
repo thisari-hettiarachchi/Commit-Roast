@@ -5,8 +5,10 @@
 
 use crate::details::generate;
 use crate::files::{
-    Change, GENERIC_FOLDERS, GENERIC_STEMS, file_name, folders, is_lock_file, type_of,
+    Change, GENERIC_FOLDERS, GENERIC_STEMS, common_type, file_name, folders, is_lock_file,
+    main_changes, type_of,
 };
+use crate::hints::Hints;
 
 /// More areas than this is one change everywhere, such as a new name.
 const MAX_AREAS: usize = 4;
@@ -61,21 +63,37 @@ pub struct Part {
 }
 
 /// Splits the files into commits, or returns nothing if one commit is fine.
-pub fn split(changes: &[Change]) -> Vec<Part> {
+pub fn split(changes: &[Change], hints: &Hints) -> Vec<Part> {
     let groups = group(changes);
     if groups.len() < 2 {
         return Vec::new();
     }
-    let parts: Option<Vec<Part>> = groups.iter().map(|group| part(group)).collect();
+    let groups: Vec<Vec<Change>> = groups
+        .into_iter()
+        .map(|group| group.into_iter().cloned().collect())
+        .collect();
+
+    // The user thinks of the code when they say why, not of its docs.
+    let is_code = |group: &Vec<Change>| common_type(&main_changes(group)).is_none();
+    let has_code = groups.iter().any(is_code);
+    let parts: Option<Vec<Part>> = groups
+        .iter()
+        .map(|group| {
+            if is_code(group) || !has_code {
+                part(group, hints)
+            } else {
+                part(group, &Hints::default())
+            }
+        })
+        .collect();
     parts.unwrap_or_default()
 }
 
-fn part(changes: &[&Change]) -> Option<Part> {
-    let owned: Vec<Change> = changes.iter().copied().cloned().collect();
-    let files: Vec<String> = owned.iter().map(|change| change.path.clone()).collect();
-    let old_paths = owned.iter().filter_map(|change| change.old_path.clone());
+fn part(changes: &[Change], hints: &Hints) -> Option<Part> {
+    let files: Vec<String> = changes.iter().map(|change| change.path.clone()).collect();
+    let old_paths = changes.iter().filter_map(|change| change.old_path.clone());
     Some(Part {
-        message: generate(&owned)?,
+        message: generate(changes, hints)?,
         paths: files.iter().cloned().chain(old_paths).collect(),
         files,
     })
