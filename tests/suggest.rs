@@ -80,7 +80,7 @@ fn describes_the_changed_files_when_the_message_does_not() {
     assert_suggests(
         "wip",
         &["src/a/one.rs", "src/b/two.rs", "src/c/three.rs"],
-        "chore: update one and 2 other files",
+        "chore: update one, two and three",
     );
 }
 
@@ -222,7 +222,7 @@ fn puts_public_names_first_and_counts_the_rest() {
     assert_patch(
         "a.rs",
         "+fn one() {\n+fn two() {\n+pub fn login() {\n",
-        "feat: add login and 2 more",
+        "feat: add login, one and two",
     );
 }
 
@@ -283,11 +283,11 @@ fn a_new_code_file_is_the_main_point() {
 #[test]
 fn names_the_file_with_the_most_changes_first() {
     let changes = [
-        modified("src/a/small.rs", "+x\n"),
+        modified("src/a/middle.rs", "+x\n"),
         modified("src/b/large.rs", "+x\n+y\n-z\n"),
         modified("src/c/tiny.rs", ""),
     ];
-    assert_suggests_for("stuff", &changes, "chore: update large and 2 other files");
+    assert_suggests_for("stuff", &changes, "chore: update large, middle and tiny");
 }
 
 #[test]

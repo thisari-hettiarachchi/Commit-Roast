@@ -1,6 +1,8 @@
 use crate::files::{
-    Change, ChangeKind, common_scope, common_type, display_name, is_scope_name, main_changes,
+    Change, ChangeKind, common_scope, common_type, display_name, file_name, is_scope_name,
+    main_changes,
 };
+use crate::lists::{list, lists_for_subject};
 use crate::message::{Typed, split_type, subject, words};
 use crate::rules::{check, is_shouting, is_too_short, is_vague};
 use crate::symbols::describe_symbols;
@@ -24,14 +26,13 @@ pub fn suggest(message: &str, changes: &[Change]) -> Option<String> {
 
     let says_nothing = is_vague(text) || is_too_short(text);
     let descriptions = if says_nothing {
-        [describe_symbols(changes), describe_files(changes)]
+        [describe_symbols(changes), describe_files(changes)].concat()
     } else {
-        [Some(tidy(text)), None]
+        vec![tidy(text)]
     };
 
     descriptions
         .into_iter()
-        .flatten()
         .map(|description| {
             add_prefix(
                 subject,
@@ -151,9 +152,13 @@ fn tidy(text: &str) -> String {
 }
 
 /// Describes the main files, such as "update login and session".
-fn describe_files(changes: &[Change]) -> Option<String> {
+///
+/// Returns the most detailed text first, like `describe_symbols`.
+fn describe_files(changes: &[Change]) -> Vec<String> {
     let changes = main_changes(changes);
-    let first = changes.first()?;
+    let Some(first) = changes.first() else {
+        return Vec::new();
+    };
     let verb = if changes.iter().any(|change| change.kind != first.kind) {
         "update"
     } else {
@@ -165,13 +170,40 @@ fn describe_files(changes: &[Change]) -> Option<String> {
         }
     };
 
-    let name = |change: &Change| display_name(&change.path, is_vague).to_string();
-    let files = match changes.as_slice() {
-        [only] => name(only),
-        [a, b] if name(a) != name(b) => format!("{} and {}", name(a), name(b)),
-        [a, _] => format!("{} and 1 other file", name(a)),
-        [a, others @ ..] => format!("{} and {} other files", name(a), others.len()),
-        [] => return None,
+    // "setup" alone would be unclear next to setup.py and setup.cmd.
+    let stem = |path: &str| {
+        file_name(path)
+            .split('.')
+            .next()
+            .unwrap_or_default()
+            .to_string()
     };
-    Some(format!("{verb} {files}"))
+    let mut names: Vec<&str> = Vec::new();
+    for change in &changes {
+        let is_unclear = changes
+            .iter()
+            .any(|other| other.path != change.path && stem(&other.path) == stem(&change.path));
+        names.push(display_name(&change.path, |name| {
+            is_unclear || is_vague(name)
+        }));
+    }
+
+    let rest = if names.len() == 2 {
+        "other file"
+    } else {
+        "other files"
+    };
+    let has_repeats = names
+        .iter()
+        .enumerate()
+        .any(|(i, name)| names[..i].contains(name));
+    let lists = if has_repeats {
+        vec![list(&names, 1, rest)]
+    } else {
+        lists_for_subject(&names, rest)
+    };
+    lists
+        .into_iter()
+        .map(|files| format!("{verb} {files}"))
+        .collect()
 }

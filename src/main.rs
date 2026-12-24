@@ -9,7 +9,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use clap::error::ErrorKind;
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use commit_roast::{
-    Change, ChangeKind, Spice, check, is_generated, roast, score, subject, suggest,
+    Change, ChangeKind, Spice, check, generate, is_generated, roast, score, subject, suggest,
     without_comments,
 };
 use serde::Serialize;
@@ -83,7 +83,7 @@ fn run(cli: Cli) -> Result<String, String> {
             cli.json,
         ),
         Some(Action::Last) => roast_last_commit(level(cli.spice)?, cli.json),
-        Some(Action::Generate) => generate(cli.json),
+        Some(Action::Generate) => generate_message(cli.json),
         Some(Action::Hook { file }) => roast_message_file(&file, level(cli.spice)?),
         Some(Action::Install) => hook::install(cli.spice).map(|path| {
             format!(
@@ -216,9 +216,10 @@ fn roast_message_file(file: &Path, spice: Spice) -> Result<String, String> {
     Ok(text)
 }
 
-fn generate(json: bool) -> Result<String, String> {
+fn generate_message(json: bool) -> Result<String, String> {
     let changes = git::staged_changes()?;
-    let message = suggest("", &changes).map(|text| printable(&text));
+    let message =
+        generate(&changes).map(|text| text.lines().map(printable).collect::<Vec<_>>().join("\n"));
     if json {
         let files = changes
             .into_iter()

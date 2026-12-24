@@ -1,6 +1,8 @@
 //! Rules, roasts and suggestions for Git commit messages.
 
+mod details;
 mod files;
+mod lists;
 mod message;
 mod roasts;
 mod rules;
@@ -8,6 +10,7 @@ mod suggest;
 mod symbols;
 mod verbs;
 
+pub use details::generate;
 pub use files::{Change, ChangeKind};
 pub use message::{is_generated, subject, without_comments};
 pub use roasts::{Spice, roast};
