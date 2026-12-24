@@ -1,5 +1,7 @@
 # Commit Roast
 
+[![CI](https://github.com/thisari-hettiarachchi/Commit-Roast/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/thisari-hettiarachchi/Commit-Roast/actions/workflows/ci.yml)
+
 A small command-line tool that roasts your bad Git commit messages, then suggests a better one. Written in Rust.
 
 > In development. No release yet.
