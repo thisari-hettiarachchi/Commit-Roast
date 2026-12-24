@@ -15,6 +15,7 @@ execFileSync("cargo", ["build", "--release", "--locked"], {
 });
 mkdirSync(join(extension, "bin"), { recursive: true });
 copyFileSync(
-  join(repository, "target", "release", program),
+  // Cargo adds a folder if it builds for a chosen system.
+  join(repository, "target", process.env.CARGO_BUILD_TARGET ?? "", "release", program),
   join(extension, "bin", program),
 );

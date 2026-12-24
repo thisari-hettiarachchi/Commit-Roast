@@ -75,6 +75,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run dev
       - run: npm test
+      - run: node scripts/package.mjs
 
   minimum-rust:
     name: Build with the oldest supported Rust
