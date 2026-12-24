@@ -1,36 +1,62 @@
+<div align="center">
+
+<img src="vscode/media/icon.png" width="112" alt="Commit Roast flame">
+
 # Commit Roast
 
+**Roasts your bad Git commit messages, then writes a better one.**
+
+[![Total Downloads](https://img.shields.io/github/downloads/thisari-hettiarachchi/Commit-Roast/total?label=Downloads&color=ff7a3d)](https://github.com/thisari-hettiarachchi/Commit-Roast/releases)
+[![Latest Release](https://img.shields.io/github/v/release/thisari-hettiarachchi/Commit-Roast?label=Release&color=ff7a3d)](https://github.com/thisari-hettiarachchi/Commit-Roast/releases/latest)
 [![CI](https://github.com/thisari-hettiarachchi/Commit-Roast/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/thisari-hettiarachchi/Commit-Roast/actions/workflows/ci.yml)
+[![Rust 1.85+](https://img.shields.io/badge/Rust-1.85%2B-b7410e?logo=rust&logoColor=white)](https://www.rust-lang.org)
+[![TypeScript](https://img.shields.io/badge/Extension-TypeScript-3178c6?logo=typescript&logoColor=white)](vscode)
+[![Windows, macOS and Linux](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-444444)](https://github.com/thisari-hettiarachchi/Commit-Roast/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-2ea44f)](LICENSE)
 
-Roasts your bad Git commit messages, then writes a better one from your staged files. As a VS Code extension or in the terminal.
+[![Download the VS Code extension](https://img.shields.io/badge/Download-VS%20Code%20Extension-ff7a3d?style=for-the-badge)](https://github.com/thisari-hettiarachchi/Commit-Roast/releases/latest)
+[![Download the terminal app](https://img.shields.io/badge/Download-Terminal%20App-444444?style=for-the-badge)](https://github.com/thisari-hettiarachchi/Commit-Roast/releases/latest)
 
-Everything is rule-based and runs offline. No API key, no telemetry.
+<img src="docs/panel.png" width="720" alt="The Commit Roast panel in VS Code">
 
-![The Commit Roast panel in VS Code](docs/panel.png)
+</div>
 
-## VS Code extension
+Commit Roast reads your staged files and writes a commit message that says what changed in each one. Write a lazy message like `fix stuff` yourself, and it tells you what it thinks. 🔥
 
-Click the flame in the activity bar, stage your files and press **Generate message**.
+It works as a VS Code extension or in the terminal. Everything is rule-based and runs offline.
 
-- Takes the type from your branch, such as `fix/login-crash`, or from **Type**
-- Lists what changed in each file: functions, settings, document sections and more
-- Roasts messages that have a problem, while you type
-- Warns before you commit a key, a password or a `.env` file
-- Suggests separate commits for unrelated files, and can commit them one by one
-- Five themes, a custom accent colour and three spice levels
+## ✨ Features
 
-To install it, download the `.vsix` file for your system from [Releases](https://github.com/thisari-hettiarachchi/Commit-Roast/releases). In VS Code, open the Extensions view, choose **Install from VSIX** in the `...` menu and pick the file.
+- 📝 **Message Generator** – Lists what changed in each file: functions, settings, document sections and more.
+- 🔥 **Roasts and Scores** – Roasts messages that have a problem while you type, and stays quiet when they are good.
+- 🏷️ **Smart Type** – Takes the type from your branch, such as `fix/login-crash`, or lets you choose it.
+- 🔐 **Secret Warning** – Warns before you commit a key, a password or a `.env` file.
+- ✂️ **Split Suggestion** – Suggests separate commits for unrelated files, and can commit them one by one.
+- 🎨 **Themes** – Auto, Ember, Ocean, Forest and Candy, with your own accent colour.
+- 🌶️ **Spice Levels** – Mild, medium or savage.
+- 🪝 **Git Hook** – Roasts every new commit in a repository, and never blocks one.
 
-| System                   | File ends with      |
-| ------------------------ | ------------------- |
-| Windows                  | `win32-x64.vsix`    |
-| macOS with Apple silicon | `darwin-arm64.vsix` |
-| macOS with Intel         | `darwin-x64.vsix`   |
-| Linux                    | `linux-x64.vsix`    |
+## 🚀 Getting Started
 
-## Terminal
+You need [Git](https://git-scm.com), and VS Code 1.100 or newer for the extension.
 
-Download the program from [Releases](https://github.com/thisari-hettiarachchi/Commit-Roast/releases) and put it in a folder on your `PATH`. On Windows, rename the file to `commit-roast.exe`. It is a terminal program, so a double-click only flashes a window. Git must be installed.
+### 🧩 VS Code Extension
+
+1. Download the `.vsix` file for your system from [Releases](https://github.com/thisari-hettiarachchi/Commit-Roast/releases/latest).
+2. In VS Code, open the Extensions view, choose **Install from VSIX** in the `...` menu and pick the file.
+3. Click the flame in the activity bar, stage your files and press **Generate message**.
+4. Read the message, then press **Use** to copy it to Source Control, or **Commit**.
+
+| System                      | File ends with      |
+| --------------------------- | ------------------- |
+| 🪟 Windows                  | `win32-x64.vsix`    |
+| 🍎 macOS with Apple silicon | `darwin-arm64.vsix` |
+| 🍎 macOS with Intel         | `darwin-x64.vsix`   |
+| 🐧 Linux                    | `linux-x64.vsix`    |
+
+### 💻 Terminal
+
+Download the program from [Releases](https://github.com/thisari-hettiarachchi/Commit-Roast/releases/latest) and put it in a folder on your `PATH`. On Windows, rename the file to `commit-roast.exe`. It is a terminal program, so a double-click only flashes a window.
 
 ```text
 > commit-roast "fix stuff"
@@ -41,34 +67,41 @@ Score: 2/10
 Try: fix(auth): update login
 ```
 
-| Command                    | What it does                                                     |
-| -------------------------- | ---------------------------------------------------------------- |
-| `commit-roast "<message>"` | Roasts a message                                                 |
-| `commit-roast last`        | Roasts your last commit                                          |
-| `commit-roast generate`    | Prints a message for the staged files                            |
-| `commit-roast install`     | Roasts every new commit in this repository, and never blocks one |
-| `commit-roast uninstall`   | Stops that                                                       |
+| Command                    | Description                                  |
+| -------------------------- | -------------------------------------------- |
+| `commit-roast "<message>"` | Roast a message                              |
+| `commit-roast last`        | Roast your last commit                       |
+| `commit-roast generate`    | Print a message for the staged files         |
+| `commit-roast install`     | Roast every new commit in this repository    |
+| `commit-roast uninstall`   | Stop roasting new commits in this repository |
 
-`generate` also takes `--type fix`, and `--why "Login crashed without a password"` to add a reason.
+| Option                         | Description                                  |
+| ------------------------------ | -------------------------------------------- |
+| `--spice mild\|medium\|savage` | Choose how harsh it is                       |
+| `--json`                       | Print JSON for other programs                |
+| `generate --type fix`          | Choose the type of the message               |
+| `generate --why "<reason>"`    | Add the reason for the change to the message |
 
-Add `--spice mild`, `--spice medium` or `--spice savage` to choose how harsh it is, and `--json` to use the output in another program.
+> [!NOTE]
+> The downloads are not signed, so Windows and macOS may warn when you open them. You can compare a file with `SHA256SUMS.txt` in the release, or build it yourself.
 
-The downloads are not signed, so Windows and macOS may warn when you open them. You can compare a file with `SHA256SUMS.txt` in the release, or build it yourself.
+## 🛠️ Built With
 
-## Limits
+- **Rust** – The program that reads the changes, writes the messages and roasts them.
+- **TypeScript** – The VS Code extension and its panel.
+- **GitHub Actions** – Tests every change, and builds the releases.
 
-- The rules see what changed, not why. Read the message before you commit it.
-- The secret check knows common formats only. No warning does not mean there is no secret.
+## 📦 Build from Source
 
-## Build from source
-
-You need [Rust](https://rustup.rs) 1.85 or newer.
+You need [Rust](https://rustup.rs) 1.85 or newer, and [Node.js](https://nodejs.org) 24 for the extension.
 
 ```sh
+git clone https://github.com/thisari-hettiarachchi/Commit-Roast.git
+cd Commit-Roast
 cargo install --path .
 ```
 
-For the extension you also need [Node.js](https://nodejs.org) 24. This writes a `.vsix` file for your system:
+This writes a `.vsix` file for your system:
 
 ```sh
 cd vscode
@@ -76,8 +109,72 @@ npm ci
 npm run package
 ```
 
+## 🧑‍💻 Development Commands
+
+Run the `npm` commands in the `vscode` folder, after `npm ci`.
+
+| Command             | Description                             |
+| ------------------- | --------------------------------------- |
+| `cargo test`        | Test the Rust program                   |
+| `cargo clippy`      | Check the Rust code for common mistakes |
+| `npm run dev`       | Build the program and the extension     |
+| `npm test`          | Test the extension, after `npm run dev` |
+| `npm run typecheck` | Check the TypeScript types              |
+| `npm run package`   | Build the `.vsix` file                  |
+
+To try the extension, open the repository in VS Code and press `F5`.
+
+## 📁 Project Structure
+
+```text
+Commit-Roast/
+│
+├── src/                    # Rust program: rules, roasts, messages and secret check
+├── tests/                  # Rust tests
+│
+├── vscode/                 # VS Code extension
+│   ├── src/                # Extension code, and the panel in webview/
+│   ├── media/              # Icons and panel styles
+│   ├── scripts/            # Build and packaging scripts
+│   └── test/               # Extension tests
+│
+├── docs/                   # Design notes and images
+├── .github/workflows/      # Tests and releases
+│
+├── CHANGELOG.md
+└── README.md
+```
+
 See [docs/design.md](docs/design.md) for how it works.
 
-## License
+## 🔒 Privacy
+
+- No account or API key is needed.
+- Your code and messages never leave your computer.
+- There is no telemetry.
+
+## ⚠️ Good to Know
+
+- The rules see what changed, not why. Read the message before you commit it.
+- The secret check knows common formats only. No warning does not mean there is no secret.
+
+## 🗺️ Future Improvements
+
+Some ideas for later:
+
+- 🎫 Ticket numbers from the branch name.
+- 👥 A rules file that a team can share.
+- 📊 Statistics about your commit history.
+- 🌍 Roasts in more languages.
+
+## 📄 License
 
 [MIT](LICENSE)
+
+<div align="center">
+
+⭐ If Commit Roast made you laugh, or your history cleaner, consider giving it a star!
+
+**Commit better. Or get roasted.** 🔥
+
+</div>
