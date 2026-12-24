@@ -10,6 +10,8 @@ Make people laugh at a lazy commit message, then help them write a better one.
 > commit-roast "fix stuff"
 Score: 2/10
 "fix stuff". You left the detective work to future you.
+- Too vague: say what you changed
+- No type: start with feat:, fix:, docs: or similar
 Try: fix(auth): update login
 ```
 
