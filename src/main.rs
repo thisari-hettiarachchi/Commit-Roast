@@ -9,8 +9,10 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use clap::error::ErrorKind;
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use commit_roast::{
-    Change, Spice, check, is_generated, roast, score, subject, suggest, without_comments,
+    Change, ChangeKind, Spice, check, is_generated, roast, score, subject, suggest,
+    without_comments,
 };
+use serde::Serialize;
 
 const SPICE_VARIABLE: &str = "COMMIT_ROAST_SPICE";
 
@@ -26,6 +28,10 @@ struct Cli {
     #[arg(long, global = true, value_name = "LEVEL", ignore_case = true)]
     spice: Option<Spice>,
 
+    /// Print JSON for other programs
+    #[arg(long, global = true)]
+    json: bool,
+
     #[command(subcommand)]
     command: Option<Action>,
 }
@@ -34,6 +40,8 @@ struct Cli {
 enum Action {
     /// Roast the last commit
     Last,
+    /// Print a message for the staged files
+    Generate,
     /// Roast every new commit in this repository
     Install,
     /// Stop roasting new commits in this repository
@@ -69,11 +77,13 @@ fn main() -> ExitCode {
 
 fn run(cli: Cli) -> Result<String, String> {
     match cli.command {
-        None => Ok(roast_message(
+        None => roast_message(
             &cli.message.unwrap_or_default(),
             level(cli.spice)?,
-        )),
-        Some(Action::Last) => roast_last_commit(level(cli.spice)?),
+            cli.json,
+        ),
+        Some(Action::Last) => roast_last_commit(level(cli.spice)?, cli.json),
+        Some(Action::Generate) => generate(cli.json),
         Some(Action::Hook { file }) => roast_message_file(&file, level(cli.spice)?),
         Some(Action::Install) => hook::install(cli.spice).map(|path| {
             format!(
@@ -99,24 +109,91 @@ fn level(option: Option<Spice>) -> Result<Spice, String> {
     }
 }
 
-fn roast_message(message: &str, spice: Spice) -> String {
-    if is_generated(message) {
-        return "Git wrote this message, so there is nothing to roast.".to_string();
-    }
-    let changes = git::staged_changes();
-    let mut report = report(message, &changes, spice);
-    if changes.is_empty() && !check(message).is_empty() && suggest(message, &changes).is_none() {
-        report.push_str("\nTip: stage your files with git add to get a suggestion");
-    }
-    report
+/// What the program says about one message.
+#[derive(Serialize)]
+struct Verdict {
+    #[serde(skip)]
+    subject: String,
+    /// Missing if Git wrote the message.
+    score: Option<u8>,
+    roast: String,
+    problems: Vec<&'static str>,
+    suggestion: Option<String>,
 }
 
-fn roast_last_commit(spice: Spice) -> Result<String, String> {
-    let commit = git::last_commit()?;
-    if is_generated(&commit.message) {
-        return Ok("Git wrote the last message, so there is nothing to roast.".to_string());
+impl Verdict {
+    fn new(message: &str, changes: &[Change], spice: Spice) -> Self {
+        if is_generated(message) {
+            return Self {
+                subject: printable(subject(message)),
+                score: None,
+                roast: "Git wrote this message, so there is nothing to roast.".to_string(),
+                problems: Vec::new(),
+                suggestion: None,
+            };
+        }
+
+        let problems = check(message);
+        Self {
+            subject: printable(subject(message)),
+            score: Some(score(&problems)),
+            roast: roast(&problems, spice, seed_from_clock()).to_string(),
+            problems: problems.iter().map(|problem| problem.advice()).collect(),
+            suggestion: suggest(message, changes).map(|text| printable(&text)),
+        }
     }
-    Ok(report(&commit.message, &commit.changes, spice))
+
+    fn to_text(&self) -> String {
+        let Some(score) = self.score else {
+            return self.roast.clone();
+        };
+        let mut text = format!("Score: {score}/10\n\"{}\". {}", self.subject, self.roast);
+        for problem in &self.problems {
+            text.push_str(&format!("\n- {problem}"));
+        }
+        if let Some(suggestion) = &self.suggestion {
+            text.push_str(&format!("\nTry: {suggestion}"));
+        }
+        text
+    }
+}
+
+#[derive(Serialize)]
+struct Generated {
+    message: Option<String>,
+    files: Vec<ChangedFile>,
+}
+
+#[derive(Serialize)]
+struct ChangedFile {
+    path: String,
+    change: &'static str,
+}
+
+fn roast_message(message: &str, spice: Spice, json: bool) -> Result<String, String> {
+    // Roasting works anywhere, so a missing repository is not an error here.
+    let changes = git::staged_changes().unwrap_or_default();
+    let verdict = Verdict::new(message, &changes, spice);
+    if json {
+        return to_json(&verdict);
+    }
+
+    let mut text = verdict.to_text();
+    let needs_files = !verdict.problems.is_empty() && verdict.suggestion.is_none();
+    if needs_files && changes.is_empty() {
+        text.push_str("\nTip: stage your files with git add to get a suggestion");
+    }
+    Ok(text)
+}
+
+fn roast_last_commit(spice: Spice, json: bool) -> Result<String, String> {
+    let commit = git::last_commit()?;
+    let verdict = Verdict::new(&commit.message, &commit.changes, spice);
+    if json {
+        to_json(&verdict)
+    } else {
+        Ok(verdict.to_text())
+    }
 }
 
 /// Returns nothing if there is nothing to say about the commit.
@@ -130,36 +207,47 @@ fn roast_message_file(file: &Path, spice: Spice) -> Result<String, String> {
         return Ok(String::new());
     }
 
-    let changes = git::staged_changes();
-    let mut report = report(&message, &changes, spice);
-    if suggest(&message, &changes).is_some() {
-        report.push_str("\nChange it with: git commit --amend");
+    let changes = git::staged_changes().unwrap_or_default();
+    let verdict = Verdict::new(&message, &changes, spice);
+    let mut text = verdict.to_text();
+    if verdict.suggestion.is_some() {
+        text.push_str("\nChange it with: git commit --amend");
     }
-    Ok(report)
+    Ok(text)
 }
 
-fn report(message: &str, changes: &[Change], spice: Spice) -> String {
-    let problems = check(message);
-    let mut lines = vec![
-        format!("Score: {}/10", score(&problems)),
-        format!(
-            "\"{}\". {}",
-            subject(message),
-            roast(&problems, spice, seed_from_clock())
-        ),
-    ];
-    lines.extend(
-        problems
-            .iter()
-            .map(|problem| format!("- {}", problem.advice())),
-    );
-    lines.extend(suggest(message, changes).map(|suggestion| format!("Try: {suggestion}")));
-
-    // Control characters could change the terminal, so they are not printed.
-    for line in &mut lines {
-        line.retain(|c| !c.is_control());
+fn generate(json: bool) -> Result<String, String> {
+    let changes = git::staged_changes()?;
+    let message = suggest("", &changes).map(|text| printable(&text));
+    if json {
+        let files = changes
+            .into_iter()
+            .map(|change| ChangedFile {
+                path: change.path,
+                change: match change.kind {
+                    ChangeKind::Added => "added",
+                    ChangeKind::Modified => "modified",
+                    ChangeKind::Deleted => "deleted",
+                    ChangeKind::Renamed => "renamed",
+                },
+            })
+            .collect();
+        return to_json(&Generated { message, files });
     }
-    lines.join("\n")
+
+    if changes.is_empty() {
+        return Err("no files are staged. Choose them with git add first".to_string());
+    }
+    message.ok_or("could not find a good message for these files".to_string())
+}
+
+fn to_json(value: &impl Serialize) -> Result<String, String> {
+    serde_json::to_string(value).map_err(|error| format!("could not write JSON: {error}"))
+}
+
+/// Control characters could change the terminal, so they are not printed.
+fn printable(text: &str) -> String {
+    text.chars().filter(|c| !c.is_control()).collect()
 }
 
 /// Changes on every run, so the same message gets different roasts.

@@ -4,6 +4,18 @@ pub struct Change {
     pub kind: ChangeKind,
     /// The path from the top of the repository, separated by `/`.
     pub path: String,
+    /// The changed lines, each starting with `+` or `-`. Can be empty.
+    pub patch: String,
+}
+
+impl Change {
+    pub fn new(kind: ChangeKind, path: impl Into<String>) -> Self {
+        Self {
+            kind,
+            path: path.into(),
+            patch: String::new(),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -91,7 +103,17 @@ fn folders(path: &str) -> Vec<&str> {
     parts
 }
 
-pub(crate) fn is_lock_file(path: &str) -> bool {
+pub(crate) fn extension(path: &str) -> &str {
+    file_name(path)
+        .rsplit_once('.')
+        .map_or("", |(_, extension)| extension)
+}
+
+pub(crate) fn is_test(path: &str) -> bool {
+    type_of(path) == Some("test")
+}
+
+fn is_lock_file(path: &str) -> bool {
     LOCK_FILES.contains(&file_name(path))
 }
 
@@ -126,7 +148,7 @@ fn type_of(path: &str) -> Option<&'static str> {
 }
 
 /// Returns the type that fits every file, if there is one.
-pub(crate) fn common_type(changes: &[Change]) -> Option<&'static str> {
+pub(crate) fn common_type(changes: &[&Change]) -> Option<&'static str> {
     let kind = type_of(&changes.first()?.path)?;
     changes
         .iter()
@@ -134,8 +156,26 @@ pub(crate) fn common_type(changes: &[Change]) -> Option<&'static str> {
         .then_some(kind)
 }
 
+/// Returns the files that say most about the change, with the largest first.
+///
+/// Tests, docs and settings usually follow from the code, and new code usually
+/// matters more than the edits that connect it.
+pub(crate) fn main_changes(changes: &[Change]) -> Vec<&Change> {
+    fn prefer(changes: Vec<&Change>, wanted: fn(&Change) -> bool) -> Vec<&Change> {
+        let found: Vec<_> = changes.iter().copied().filter(|c| wanted(c)).collect();
+        if found.is_empty() { changes } else { found }
+    }
+
+    let main = changes.iter().collect();
+    let main = prefer(main, |change| !is_lock_file(&change.path));
+    let main = prefer(main, |change| type_of(&change.path).is_none());
+    let mut main = prefer(main, |change| change.kind == ChangeKind::Added);
+    main.sort_by_key(|change| std::cmp::Reverse(change.patch.lines().count()));
+    main
+}
+
 /// Returns the deepest folder that holds every file, if its name is useful.
-pub(crate) fn common_scope(changes: &[Change]) -> Option<String> {
+pub(crate) fn common_scope(changes: &[&Change]) -> Option<String> {
     let mut common = folders(&changes.first()?.path);
     for change in changes {
         let shared = folders(&change.path)
