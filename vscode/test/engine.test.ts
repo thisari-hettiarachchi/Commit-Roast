@@ -1,0 +1,58 @@
+// Runs the real program. Build it first with `npm run engine`.
+
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { after, before, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { Engine } from "../src/engine.ts";
+
+const extension = dirname(dirname(fileURLToPath(import.meta.url)));
+const engine = new Engine(extension);
+let folder = "";
+
+before(() => {
+  folder = mkdtempSync(join(tmpdir(), "commit roast "));
+});
+
+after(() => {
+  rmSync(folder, { recursive: true, force: true });
+});
+
+function repository(name: string): string {
+  const path = join(folder, name);
+  mkdirSync(path);
+  execFileSync("git", ["init", "--quiet"], { cwd: path });
+  return path;
+}
+
+test("generates a message for the staged files", async () => {
+  const path = repository("staged");
+  mkdirSync(join(path, "src", "auth"), { recursive: true });
+  writeFileSync(join(path, "src", "auth", "පිවිසුම.ts"), "");
+  execFileSync("git", ["add", "."], { cwd: path });
+
+  assert.deepEqual(await engine.generate(path), {
+    message: "feat(auth): add පිවිසුම",
+    files: [{ path: "src/auth/පිවිසුම.ts", change: "added" }],
+  });
+});
+
+test("has no message if nothing is staged", async () => {
+  assert.deepEqual(await engine.generate(repository("empty")), { message: null, files: [] });
+});
+
+test("explains what went wrong without the program name", async () => {
+  const path = join(folder, "no-repository");
+  mkdirSync(path);
+
+  await assert.rejects(engine.generate(path), {
+    message: "this folder is not inside a Git repository",
+  });
+});
+
+test("fails clearly if the program is missing", async () => {
+  await assert.rejects(new Engine(folder).generate(folder), /ENOENT/);
+});

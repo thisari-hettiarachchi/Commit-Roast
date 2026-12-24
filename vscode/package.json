@@ -1,0 +1,114 @@
+{
+  "name": "commit-roast",
+  "displayName": "Commit Roast",
+  "description": "Generates commit messages from your staged files and roasts the bad ones. Offline, no API key.",
+  "version": "0.1.0",
+  "publisher": "thisari-hettiarachchi",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/thisari-hettiarachchi/Commit-Roast.git",
+    "directory": "vscode"
+  },
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "git",
+    "commit",
+    "commit message",
+    "conventional commits",
+    "generator"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "extensionDependencies": [
+    "vscode.git"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Commit Roast runs Git in your folder."
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "commitRoast",
+          "title": "Commit Roast",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "views": {
+      "commitRoast": [
+        {
+          "id": "commitRoast.panel",
+          "name": "Message",
+          "type": "webview",
+          "icon": "media/icon.svg"
+        }
+      ]
+    },
+    "commands": [
+      {
+        "command": "commitRoast.generate",
+        "title": "Generate Message",
+        "category": "Commit Roast"
+      }
+    ],
+    "configuration": {
+      "title": "Commit Roast",
+      "properties": {
+        "commitRoast.theme": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "ember",
+            "ocean",
+            "forest",
+            "candy"
+          ],
+          "enumDescriptions": [
+            "Follow the VS Code theme",
+            "Warm orange",
+            "Cool blue",
+            "Calm green",
+            "Bright pink"
+          ],
+          "default": "auto",
+          "scope": "application",
+          "description": "The colours of the Commit Roast panel. Each theme has a light and a dark version."
+        },
+        "commitRoast.accentColor": {
+          "type": "string",
+          "default": "",
+          "pattern": "^(#[0-9a-fA-F]{6})?$",
+          "patternErrorMessage": "Use a colour such as #ff7a3d, or leave this empty.",
+          "scope": "application",
+          "markdownDescription": "A colour for buttons in the panel, such as `#ff7a3d`. Leave it empty to use the colour of the theme."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "engine": "node scripts/engine.mjs",
+    "build": "node esbuild.mjs",
+    "dev": "npm run engine && npm run build",
+    "typecheck": "tsc -p . && tsc -p src/webview",
+    "test": "node --test \"test/*.test.ts\"",
+    "vscode:prepublish": "npm run build -- --production"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/vscode": "1.100.0",
+    "esbuild": "0.28.2",
+    "typescript": "6.0.3"
+  }
+}

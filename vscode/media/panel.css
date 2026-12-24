@@ -1,0 +1,400 @@
+/* Auto: the colours of the VS Code theme. */
+body {
+  --background: var(--vscode-sideBar-background);
+  --surface: var(--vscode-input-background);
+  --border: var(--vscode-input-border, var(--vscode-widget-border, transparent));
+  --text: var(--vscode-foreground);
+  --muted: var(--vscode-descriptionForeground);
+  --theme-accent: var(--vscode-button-background);
+  --theme-on-accent: var(--vscode-button-foreground);
+  --accent: var(--custom-accent, var(--theme-accent));
+  --on-accent: var(--custom-on-accent, var(--theme-on-accent));
+  --focus: var(--vscode-focusBorder);
+}
+
+/*
+ * Each theme has a dark and a light version. High contrast is left out, so the
+ * colours of VS Code are used there.
+ */
+.vscode-dark {
+  &[data-theme="ember"] {
+    --background: #1d1512;
+    --surface: #2a1e19;
+    --border: #5a4034;
+    --text: #f4e6dc;
+    --muted: #bfa394;
+    --theme-accent: #ff7a3d;
+    --theme-on-accent: #1d0d05;
+    --focus: #ffa070;
+  }
+
+  &[data-theme="ocean"] {
+    --background: #0e1a24;
+    --surface: #152735;
+    --border: #2f506a;
+    --text: #dcebf5;
+    --muted: #8caabd;
+    --theme-accent: #38bdf8;
+    --theme-on-accent: #04141e;
+    --focus: #7dd3fc;
+  }
+
+  &[data-theme="forest"] {
+    --background: #121a14;
+    --surface: #1c281f;
+    --border: #3d5545;
+    --text: #e1ede3;
+    --muted: #98b09d;
+    --theme-accent: #5fc27e;
+    --theme-on-accent: #07160c;
+    --focus: #8fdba7;
+  }
+
+  &[data-theme="candy"] {
+    --background: #1f1420;
+    --surface: #2e1d30;
+    --border: #5e3e63;
+    --text: #f8e6f6;
+    --muted: #c29cc0;
+    --theme-accent: #ff79c6;
+    --theme-on-accent: #240616;
+    --focus: #ffa6d9;
+  }
+}
+
+.vscode-light {
+  &[data-theme="ember"] {
+    --background: #fff7f1;
+    --surface: #ffffff;
+    --border: #e3c4b1;
+    --text: #3a221a;
+    --muted: #7d5a49;
+    --theme-accent: #c2410c;
+    --theme-on-accent: #ffffff;
+    --focus: #c2410c;
+  }
+
+  &[data-theme="ocean"] {
+    --background: #f2f8fc;
+    --surface: #ffffff;
+    --border: #b9d3e3;
+    --text: #12303f;
+    --muted: #496b7e;
+    --theme-accent: #0369a1;
+    --theme-on-accent: #ffffff;
+    --focus: #0369a1;
+  }
+
+  &[data-theme="forest"] {
+    --background: #f4f9f4;
+    --surface: #ffffff;
+    --border: #bdd4c0;
+    --text: #1b3322;
+    --muted: #506b57;
+    --theme-accent: #1f7a41;
+    --theme-on-accent: #ffffff;
+    --focus: #1f7a41;
+  }
+
+  &[data-theme="candy"] {
+    --background: #fff5fb;
+    --surface: #ffffff;
+    --border: #e8bfda;
+    --text: #421a38;
+    --muted: #835676;
+    --theme-accent: #be1b7f;
+    --theme-on-accent: #ffffff;
+    --focus: #be1b7f;
+  }
+}
+
+.vscode-high-contrast,
+.vscode-high-contrast-light {
+  --accent: var(--theme-accent);
+  --on-accent: var(--theme-on-accent);
+  --border: var(--vscode-contrastBorder);
+}
+
+/* Layout */
+
+body {
+  min-height: 100vh;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 12px 16px 20px;
+  background: var(--background);
+  color: var(--text);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+main {
+  display: grid;
+  /* Lets long file names shrink instead of widening the panel. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+
+h2,
+main > section > label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  font-size: inherit;
+  font-weight: 600;
+}
+
+p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+:focus-visible {
+  outline: 1px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Files */
+
+.count {
+  color: var(--muted);
+  font-weight: normal;
+}
+
+.files {
+  max-height: 176px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.files li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  line-height: 22px;
+  white-space: nowrap;
+}
+
+.change {
+  flex: none;
+  width: 1em;
+  color: var(--vscode-gitDecoration-modifiedResourceForeground);
+  font-weight: 600;
+  text-align: center;
+}
+
+.change.added {
+  color: var(--vscode-gitDecoration-addedResourceForeground);
+}
+
+.change.deleted {
+  color: var(--vscode-gitDecoration-deletedResourceForeground);
+}
+
+.change.renamed {
+  color: var(--vscode-gitDecoration-renamedResourceForeground);
+}
+
+.name,
+.folder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.name {
+  flex: 0 1 auto;
+}
+
+/* Gives up its space before the file name does. */
+.folder {
+  flex: 0 1000 auto;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.empty {
+  display: grid;
+  gap: 10px;
+  color: var(--muted);
+}
+
+/* Buttons */
+
+button {
+  border: 1px solid transparent;
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.primary,
+.secondary {
+  width: 100%;
+  padding: 7px 12px;
+}
+
+.primary {
+  margin-bottom: 16px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.secondary {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.primary:hover:enabled,
+.secondary:hover {
+  filter: brightness(1.08);
+}
+
+.primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.primary.busy {
+  cursor: progress;
+}
+
+.link {
+  padding: 2px 4px;
+  background: none;
+  color: inherit;
+  text-decoration: underline;
+}
+
+.vscode-high-contrast button,
+.vscode-high-contrast-light button {
+  border-color: var(--border);
+}
+
+/* Message */
+
+textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--vscode-editor-font-family);
+  font-size: inherit;
+  line-height: 1.5;
+  resize: vertical;
+  /* Grows with the text where this is supported. */
+  field-sizing: content;
+  min-height: 5.5em;
+}
+
+textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
+.notice {
+  margin-top: 8px;
+}
+
+/* Appearance */
+
+summary {
+  margin-left: -2px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 2px 8px;
+  margin: 10px 0;
+  padding: 0;
+  border: 0;
+}
+
+.themes legend {
+  margin-bottom: 4px;
+  padding: 0;
+  color: var(--muted);
+}
+
+.themes label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+/* The swatch shows the state, so the input itself is only there for keyboards. */
+.themes input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.swatch {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--vscode-button-background);
+}
+
+.swatch[data-theme="auto"] {
+  background: linear-gradient(135deg, #1f1f1f 50%, #f3f3f3 50%);
+  box-shadow: inset 0 0 0 1px var(--muted);
+}
+
+.swatch[data-theme="ember"] {
+  background: #f2692c;
+}
+
+.swatch[data-theme="ocean"] {
+  background: #1c97d4;
+}
+
+.swatch[data-theme="forest"] {
+  background: #3f9d5f;
+}
+
+.swatch[data-theme="candy"] {
+  background: #e24aa4;
+}
+
+input:checked + .swatch {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+input:focus-visible + .swatch {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.accent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.accent input {
+  width: 32px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: none;
+  cursor: pointer;
+}

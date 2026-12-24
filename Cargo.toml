@@ -9,6 +9,7 @@ repository = "https://github.com/thisari-hettiarachchi/Commit-Roast"
 readme = "README.md"
 keywords = ["git", "commit", "cli", "conventional-commits", "humor"]
 categories = ["command-line-utilities", "development-tools"]
+exclude = ["/.github", "/.vscode", "/vscode"]
 
 [dependencies]
 clap = { version = "4.6", features = ["derive"] }
