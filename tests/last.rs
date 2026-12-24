@@ -1,6 +1,6 @@
 mod common;
 
-use common::{empty_folder, empty_repo, error, git, stdout, write};
+use common::{empty_folder, empty_repo, error, git, git_with_env, stdout, write};
 
 #[test]
 fn roasts_the_last_commit_and_uses_its_files() {
@@ -20,10 +20,14 @@ fn roasts_the_last_commit_and_uses_its_files() {
 #[test]
 fn skips_merge_commits() {
     let repo = empty_repo("last-merge");
-    let commit = |message| git(&repo, &["commit", "--allow-empty", "-m", message]);
-    commit("feat: start project");
+    // Git orders commits by date, so commits from the same second could swap.
+    let commit = |message, date| {
+        let args = ["commit", "--allow-empty", "-m", message];
+        git_with_env(&repo, &args, &[("GIT_COMMITTER_DATE", date)])
+    };
+    commit("feat: start project", "2026-01-01T10:00:00Z");
     git(&repo, &["switch", "--quiet", "-c", "topic"]);
-    commit("wip");
+    commit("wip", "2026-01-01T11:00:00Z");
     git(&repo, &["switch", "--quiet", "-"]);
     git(&repo, &["merge", "--no-ff", "--no-edit", "topic"]);
 

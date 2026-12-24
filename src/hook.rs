@@ -4,9 +4,13 @@ use std::fs;
 use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
 
+use clap::ValueEnum;
+use commit_roast::Spice;
+
 use crate::git;
 
-pub fn install() -> Result<PathBuf, String> {
+/// Without a level, the hook uses the default at the time of each commit.
+pub fn install(spice: Option<Spice>) -> Result<PathBuf, String> {
     let folder = git::hooks_folder()?;
     let path = folder.join("commit-msg");
     let program =
@@ -18,7 +22,7 @@ pub fn install() -> Result<PathBuf, String> {
     fs::create_dir_all(&folder)
         .map_err(|error| format!("could not create {}: {error}", folder.display()))?;
 
-    // An older hook of ours is replaced, because the program may have moved.
+    // An older hook of ours is replaced, because the program or level may differ.
     if read(&path)?.is_some_and(|content| is_ours(&content)) {
         remove(&path)?;
     }
@@ -34,7 +38,7 @@ pub fn install() -> Result<PathBuf, String> {
         }
         Err(error) => return Err(format!("could not create {}: {error}", path.display())),
     };
-    file.write_all(script(program).as_bytes())
+    file.write_all(script(program, spice).as_bytes())
         .and_then(|()| make_executable(&file))
         .map_err(|error| format!("could not write {}: {error}", path.display()))?;
     Ok(path)
@@ -53,7 +57,7 @@ pub fn uninstall() -> Result<PathBuf, String> {
 }
 
 /// The hook always succeeds, so it can never block a commit.
-fn script(program: &str) -> String {
+fn script(program: &str, spice: Option<Spice>) -> String {
     // Git for Windows runs hooks in a Unix shell, which expects forward slashes.
     let program = if cfg!(windows) {
         program.replace('\\', "/")
@@ -61,17 +65,21 @@ fn script(program: &str) -> String {
         program.to_string()
     };
     let program = program.replace('\'', r"'\''");
+    let options = spice
+        .and_then(|spice| spice.to_possible_value())
+        .map(|value| format!(" --spice {}", value.get_name()))
+        .unwrap_or_default();
     format!(
         "#!/bin/sh\n\
          # Installed by commit-roast. Remove it with: commit-roast uninstall\n\
          program='{program}'\n\
          [ -x \"$program\" ] || program=$(command -v commit-roast) || exit 0\n\
-         \"$program\" hook \"$1\"\n\
+         \"$program\" hook \"$1\"{options}\n\
          exit 0\n"
     )
 }
 
-/// Only the path of the program may differ from what we write.
+/// Only the path of the program and the level may differ from what we write.
 fn is_ours(content: &str) -> bool {
     let without_program = |text: &str| -> Vec<String> {
         text.lines()
@@ -79,7 +87,10 @@ fn is_ours(content: &str) -> bool {
             .map(str::to_string)
             .collect()
     };
-    without_program(content) == without_program(&script(""))
+    let content = without_program(content);
+    std::iter::once(None)
+        .chain(Spice::value_variants().iter().copied().map(Some))
+        .any(|spice| content == without_program(&script("", spice)))
 }
 
 /// Returns the content of a file, or `None` if it does not exist.
@@ -113,13 +124,14 @@ mod tests {
 
     #[test]
     fn quotes_the_program_path() {
-        assert!(script("/it's here/roast").contains(r"program='/it'\''s here/roast'"));
+        assert!(script("/it's here/roast", None).contains(r"program='/it'\''s here/roast'"));
     }
 
     #[test]
     fn recognises_only_its_own_hook() {
-        assert!(is_ours(&script("/old/path/commit-roast")));
-        assert!(!is_ours(&(script("") + "npm test\n")));
+        assert!(is_ours(&script("/old/path/commit-roast", None)));
+        assert!(is_ours(&script("", Some(Spice::Savage))));
+        assert!(!is_ours(&(script("", None) + "npm test\n")));
         assert!(!is_ours(""));
     }
 }

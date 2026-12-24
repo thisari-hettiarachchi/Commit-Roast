@@ -24,7 +24,7 @@ pub fn empty_repo(name: &str) -> PathBuf {
 }
 
 /// Runs a program without the Git settings of the person running the tests.
-fn isolated(program: &str, folder: &Path, args: &[&str]) -> Output {
+fn isolated(program: &str, folder: &Path, args: &[&str], env: &[(&str, &str)]) -> Output {
     let temp = env!("CARGO_TARGET_TMPDIR");
     Command::new(program)
         .args(args)
@@ -39,12 +39,18 @@ fn isolated(program: &str, folder: &Path, args: &[&str]) -> Output {
         .env_remove("GIT_DIR")
         .env_remove("GIT_INDEX_FILE")
         .env_remove("GIT_WORK_TREE")
+        .env_remove("COMMIT_ROAST_SPICE")
+        .envs(env.iter().copied())
         .output()
         .expect("program should start")
 }
 
 pub fn commit_roast(folder: &Path, args: &[&str]) -> Output {
-    isolated(env!("CARGO_BIN_EXE_commit-roast"), folder, args)
+    commit_roast_with_env(folder, args, &[])
+}
+
+pub fn commit_roast_with_env(folder: &Path, args: &[&str], env: &[(&str, &str)]) -> Output {
+    isolated(env!("CARGO_BIN_EXE_commit-roast"), folder, args, env)
 }
 
 pub fn stdout(folder: &Path, args: &[&str]) -> String {
@@ -62,7 +68,11 @@ pub fn error(folder: &Path, args: &[&str]) -> String {
 
 /// Runs Git, checks that it works, and returns everything it printed.
 pub fn git(folder: &Path, args: &[&str]) -> String {
-    let output = isolated("git", folder, args);
+    git_with_env(folder, args, &[])
+}
+
+pub fn git_with_env(folder: &Path, args: &[&str], env: &[(&str, &str)]) -> String {
+    let output = isolated("git", folder, args, env);
     assert!(output.status.success(), "{output:?}");
     let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
     text.push_str(&String::from_utf8_lossy(&output.stderr));
