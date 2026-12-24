@@ -53,8 +53,8 @@ fn lists_what_changed_in_every_file() {
             "feat(backend): add setup.py, setup.cmd and start.cmd\n\
              \n\
              - Add setup.py: create_env and install_packages\n\
-             - Add setup.cmd (2 lines)\n\
-             - Add start.cmd (1 line)\n\
+             - Add setup.cmd\n\
+             - Add start.cmd\n\
              - Update README.md: add \"Quick start\" section"
         )
     );
@@ -85,7 +85,7 @@ fn names_the_function_around_an_edit() {
     assert_detail(
         "src/login.py",
         "@@ -4,0 +5 @@ def login(user):\n+LIMIT = 3\n",
-        "Update login.py (+1 -0)",
+        "Update login.py",
     );
 }
 
@@ -129,11 +129,11 @@ fn names_document_sections_and_styles() {
 }
 
 #[test]
-fn counts_lines_when_there_is_nothing_to_name() {
+fn only_names_the_file_when_there_is_nothing_else_to_name() {
     assert_detail(
         "notes.txt",
         "@@ -1,2 +1 @@\n-a\n-b\n+c\n",
-        "Update notes.txt (+1 -2)",
+        "Update notes.txt",
     );
     assert_detail("logo.png", "", "Update logo.png");
 }

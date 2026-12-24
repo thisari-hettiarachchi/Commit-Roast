@@ -82,22 +82,16 @@ fn describe(change: &Change, label: &str) -> String {
         ChangeKind::Added if !named.added.is_empty() => {
             format!("Add {label}: {}", short_list(&named.added))
         }
-        ChangeKind::Added => match change.count_lines('+') {
-            0 => format!("Add {label}"),
-            1 => format!("Add {label} (1 line)"),
-            lines => format!("Add {label} ({lines} lines)"),
-        },
-        ChangeKind::Modified => with_names(format!("Update {label}"), change, &named),
-        ChangeKind::Renamed => with_names(describe_rename(change, label), change, &named),
+        ChangeKind::Added => format!("Add {label}"),
+        ChangeKind::Modified => with_names(format!("Update {label}"), &named),
+        ChangeKind::Renamed => with_names(describe_rename(change, label), &named),
     }
 }
 
-fn with_names(start: String, change: &Change, named: &NamedChanges) -> String {
-    let (added, removed) = (change.count_lines('+'), change.count_lines('-'));
+fn with_names(start: String, named: &NamedChanges) -> String {
     match named.describe() {
         Some(names) => format!("{start}: {names}"),
-        None if added + removed == 0 => start,
-        None => format!("{start} (+{added} -{removed})"),
+        None => start,
     }
 }
 
@@ -143,7 +137,7 @@ impl NamedChanges {
 
 /// Finds the functions, settings, sections or styles that a patch touches.
 fn named_changes(change: &Change) -> NamedChanges {
-    // A new settings file is mostly standard keys, so its size says more.
+    // A new settings file is mostly standard keys, so its name is enough.
     let is_new = change.kind == ChangeKind::Added;
     let Some(format) = Format::of(&change.path).filter(|f| !(is_new && f.is_settings())) else {
         return NamedChanges::default();
