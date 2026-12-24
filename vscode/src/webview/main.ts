@@ -6,7 +6,6 @@ import {
   type CommitType,
   describeSecret,
   type FromPanel,
-  type Hints,
   type Part,
   type Settings,
   type Secret,
@@ -23,7 +22,7 @@ interface SavedState {
   message: string;
   /** The part that the message is about, if the files are split. */
   picked?: string;
-  hints?: Hints;
+  commitType?: CommitType | null;
 }
 
 declare function acquireVsCodeApi(): {
@@ -118,7 +117,7 @@ function showParts(newParts: Part[]): void {
   const oldMessage = pickedPart()?.message;
   parts = newParts;
   const newMessage = pickedPart()?.message;
-  // A new reason or type changes the message, but never text that was edited.
+  // A new type changes the message, but never text that was edited.
   if (newMessage !== undefined && message.value === oldMessage && newMessage !== oldMessage) {
     message.value = newMessage;
     messageChanged();
@@ -171,7 +170,7 @@ function setPicked(key: string): void {
 }
 
 function saveState(): void {
-  vscode.setState({ message: message.value, picked, hints: hints() });
+  vscode.setState({ message: message.value, picked, commitType: chosenType() });
 }
 
 function showFiles(files: ChangedFile[] | null, repository: string | null): void {
@@ -207,50 +206,30 @@ function fileRow({ path, change }: ChangedFile): HTMLLIElement {
   );
 }
 
-// Reason and type
-
-const savedHints = vscode.getState()?.hints;
-
-const why = element("input", {
-  id: "why",
-  type: "text",
-  maxLength: 500,
-  placeholder: "Login crashed without a password",
-  value: savedHints?.why ?? "",
-  oninput: () => saveState(),
-  onchange: () => sendHints(),
-  onkeydown: (event) => {
-    if (event.key === "Enter" && !event.isComposing) {
-      generate.click();
-    }
-  },
-});
+// Type
 
 const commitType = element(
   "select",
-  { id: "type", onchange: () => sendHints() },
+  { id: "type", onchange: () => sendType() },
   element("option", { value: "", textContent: "Auto" }),
   ...COMMIT_TYPES.map((value) => element("option", { value, textContent: value })),
 );
-commitType.value = savedHints?.type ?? "";
+commitType.value = vscode.getState()?.commitType ?? "";
 
-function hints(): Hints {
-  return { type: (commitType.value || null) as CommitType | null, why: why.value };
+function chosenType(): CommitType | null {
+  return (commitType.value || null) as CommitType | null;
 }
 
-function sendHints(): void {
+function sendType(): void {
   saveState();
-  vscode.postMessage({ type: "hints", hints: hints() });
+  vscode.postMessage({ type: "setCommitType", commitType: chosenType() });
 }
 
-/** The next commit has its own reason, unless this message did not use it. */
-function clearUsedHints(committed: string): void {
-  const reason = why.value.split(/\s+/).filter(Boolean).join(" ");
-  const isUsed = reason ? committed.includes(reason) : committed.startsWith(commitType.value);
-  if (isUsed || parts.length === 0) {
-    why.value = "";
+/** The next commit has its own type, unless this message did not use it. */
+function clearUsedType(committed: string): void {
+  if (committed.startsWith(commitType.value) || parts.length === 0) {
     commitType.value = "";
-    sendHints();
+    sendType();
   }
 }
 
@@ -264,7 +243,7 @@ const generate = element("button", {
   onclick: () => {
     setPicked("");
     setBusy(true);
-    vscode.postMessage({ type: "generate", hints: hints() });
+    vscode.postMessage({ type: "generate", commitType: chosenType() });
   },
 });
 
@@ -311,7 +290,6 @@ let isCommitting = false;
 function setCommitting(committing: boolean): void {
   isCommitting = committing;
   message.readOnly = committing;
-  why.readOnly = committing;
   commitType.disabled = committing;
   updateButtons();
 }
@@ -547,13 +525,6 @@ document
       "section",
       {},
       element(
-        "label",
-        { htmlFor: "why" },
-        "Why",
-        element("span", { className: "count", textContent: "optional" }),
-      ),
-      why,
-      element(
         "div",
         { className: "setting type" },
         element("label", { htmlFor: "type", textContent: "Type" }),
@@ -619,7 +590,7 @@ window.addEventListener("message", (event: MessageEvent<ToPanel>) => {
     case "committed":
       setCommitting(false);
       setPicked("");
-      clearUsedHints(message.value);
+      clearUsedType(message.value);
       message.value = "";
       messageChanged();
       showNotice("Committed.");
@@ -640,4 +611,4 @@ window.addEventListener("message", (event: MessageEvent<ToPanel>) => {
 });
 
 showFiles([], null);
-vscode.postMessage({ type: "ready", hints: hints() });
+vscode.postMessage({ type: "ready", commitType: chosenType() });

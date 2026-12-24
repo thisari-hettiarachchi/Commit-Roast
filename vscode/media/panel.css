@@ -334,19 +334,8 @@ button:disabled {
 
 /* Message */
 
-#why {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 6px 8px;
-  border: 1px solid var(--border);
-  border-radius: 4px;
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-}
-
 .type {
-  margin: 8px 0 12px;
+  margin-bottom: 12px;
 }
 
 textarea {
@@ -367,8 +356,7 @@ textarea {
   min-height: 5.5em;
 }
 
-textarea::placeholder,
-#why::placeholder {
+textarea::placeholder {
   color: var(--muted);
   opacity: 1;
 }

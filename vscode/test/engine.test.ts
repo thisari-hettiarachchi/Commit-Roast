@@ -101,22 +101,12 @@ test("finds secrets without repeating them", async () => {
   assert.ok(!JSON.stringify(secrets).includes(token));
 });
 
-test("uses the type and the reason of the user", async () => {
-  const path = repository("hints");
+test("offers only types that the program knows", async () => {
+  const path = repository("types");
   writeFileSync(join(path, "login.ts"), "");
   execFileSync("git", ["add", "."], { cwd: path });
-
-  const { message } = await engine.generate(path, undefined, {
-    type: "fix",
-    why: '--json "quotes" & %PATH% ලොගින්',
-  });
-  assert.equal(message, 'fix: add login\n\n--json "quotes" & %PATH% ලොගින්');
-});
-
-test("offers only types that the program knows", async () => {
-  const path = join(folder, "hints");
   for (const type of COMMIT_TYPES) {
-    const { message } = await engine.generate(path, undefined, { type, why: "" });
+    const { message } = await engine.generate(path, undefined, type);
     assert.equal(message, `${type}: add login`);
   }
 });

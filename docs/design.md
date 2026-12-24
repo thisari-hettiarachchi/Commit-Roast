@@ -75,8 +75,8 @@ the first of these that is known:
 4. The branch, such as `fix/login-crash`
 5. A guess from the change: new code is `feat`, removed code is `refactor`
 
-The reason (`--why`, or **Why** in the panel) stands below the subject. If the files
-are split, the type and the reason belong to the code.
+The reason (`--why`, only in the terminal) stands below the subject. If the files are
+split, the type and the reason belong to the code.
 
 ## Secrets
 

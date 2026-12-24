@@ -29,14 +29,6 @@ export const COMMIT_TYPES = [
 ] as const;
 export type CommitType = (typeof COMMIT_TYPES)[number];
 
-/** What the files cannot say about a change. */
-export interface Hints {
-  /** Null to let the program guess. */
-  type: CommitType | null;
-  /** Empty if the user gave no reason. */
-  why: string;
-}
-
 /** One of the commits that the staged files could be split into. */
 export interface Part {
   message: string;
@@ -108,10 +100,11 @@ export type ToPanel =
   | { type: "error"; during: Task; text: string };
 
 export type FromPanel =
-  | { type: "ready"; hints: Hints }
-  | { type: "generate"; hints: Hints }
+  /** `commitType` is null to let the program guess. */
+  | { type: "ready"; commitType: CommitType | null }
+  | { type: "generate"; commitType: CommitType | null }
   /** Updates the messages of the suggested commits. */
-  | { type: "hints"; hints: Hints }
+  | { type: "setCommitType"; commitType: CommitType | null }
   | { type: "judge"; message: string }
   | { type: "use"; message: string }
   /** `paths` is null to commit every staged file. */
