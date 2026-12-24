@@ -6,7 +6,8 @@ First release.
 
 - Roasts and scores commit messages with eight rules, in three spice levels
 - Writes a message from the staged files, with a list of what changed
-- Takes the type from the branch, and adds a reason to the message if you give one
+- Takes the type from the branch, or lets you choose it
+- Adds a reason to the message in the terminal, with `--why`
 - Warns about keys, passwords and `.env` files before a commit
 - Suggests separate commits for unrelated files
 - VS Code panel with themes, and buttons to use or commit the message

@@ -12,7 +12,7 @@ Everything is rule-based and runs offline. No API key, no telemetry.
 
 Click the flame in the activity bar, stage your files and press **Generate message**.
 
-- Takes the type from your branch, such as `fix/login-crash`, and adds your reason if you give one
+- Takes the type from your branch, such as `fix/login-crash`, or from **Type**
 - Lists what changed in each file: functions, settings, document sections and more
 - Roasts messages that have a problem, while you type
 - Warns before you commit a key, a password or a `.env` file
@@ -49,7 +49,7 @@ Try: fix(auth): update login
 | `commit-roast install`     | Roasts every new commit in this repository, and never blocks one |
 | `commit-roast uninstall`   | Stops that                                                       |
 
-`generate` also takes `--type fix` and `--why "Login crashed without a password"`.
+`generate` also takes `--type fix`, and `--why "Login crashed without a password"` to add a reason.
 
 Add `--spice mild`, `--spice medium` or `--spice savage` to choose how harsh it is, and `--json` to use the output in another program.
 
@@ -57,7 +57,7 @@ The downloads are not signed, so Windows and macOS may warn when you open them. 
 
 ## Limits
 
-- The rules see what changed, not why. Give a reason with **Why** or `--why`, and read the message before you commit it.
+- The rules see what changed, not why. Read the message before you commit it.
 - The secret check knows common formats only. No warning does not mean there is no secret.
 
 ## Build from source
