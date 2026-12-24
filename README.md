@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="vscode/media/icon.png" width="112" alt="Commit Roast flame">
+<img width="112" alt="icon png" src="https://github.com/user-attachments/assets/0bc74317-8866-4a9a-905c-afda4dd928ac" />
 
 # Commit Roast
 
@@ -17,7 +17,8 @@
 [![Download the VS Code extension](https://img.shields.io/badge/Download-VS%20Code%20Extension-ff7a3d?style=for-the-badge)](https://github.com/thisari-hettiarachchi/Commit-Roast/releases/latest)
 [![Download the terminal app](https://img.shields.io/badge/Download-Terminal%20App-444444?style=for-the-badge)](https://github.com/thisari-hettiarachchi/Commit-Roast/releases/latest)
 
-<img src="docs/panel.png" width="720" alt="The Commit Roast panel in VS Code">
+<img width="1672" height="941" alt="Commit Roast_ Neon Git Extension Promo" src="https://github.com/user-attachments/assets/37662189-5b00-4c14-bd8b-8a171440954b" />
+
 
 </div>
 
