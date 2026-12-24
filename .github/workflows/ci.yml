@@ -53,6 +53,29 @@ jobs:
       - name: Run the release program
         run: ./target/release/commit-roast "fix stuff"
 
+  extension:
+    name: VS Code extension
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: vscode
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install Rust
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run dev
+      - run: npm test
+
   minimum-rust:
     name: Build with the oldest supported Rust
     runs-on: ubuntu-latest
