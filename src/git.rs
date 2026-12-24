@@ -64,9 +64,11 @@ fn add_patches(changes: &mut [Change], output: &str) {
         if line.starts_with(start) {
             patches.push(String::new());
             in_header = true;
-        } else if line.starts_with("@@") {
-            in_header = false;
-        } else if !in_header {
+        } else {
+            in_header &= !line.starts_with("@@");
+            if in_header {
+                continue;
+            }
             if let Some(patch) = patches.last_mut() {
                 patch.push_str(line);
                 patch.push('\n');
@@ -129,14 +131,17 @@ fn parse_name_status(output: &str) -> Vec<Change> {
     let mut changes = Vec::new();
 
     while let (Some(status), Some(path)) = (fields.next(), fields.next()) {
-        let (kind, path) = match status.as_bytes().first() {
+        let (kind, new_path) = match status.as_bytes().first() {
             Some(b'A') => (ChangeKind::Added, Some(path)),
             Some(b'D') => (ChangeKind::Deleted, Some(path)),
             Some(b'R') => (ChangeKind::Renamed, fields.next()),
             Some(b'C') => (ChangeKind::Added, fields.next()),
             _ => (ChangeKind::Modified, Some(path)),
         };
-        changes.extend(path.map(|path| Change::new(kind, path)));
+        changes.extend(new_path.map(|new_path| Change {
+            old_path: (kind == ChangeKind::Renamed).then(|| path.to_string()),
+            ..Change::new(kind, new_path)
+        }));
     }
     changes
 }
@@ -174,7 +179,10 @@ mod tests {
         let output = "diff --git a/a.rs b/a.rs\n--- a/a.rs\n+++ b/a.rs\n@@ -1 +1 @@ fn x\n-old\n+new\n--- sql comment\ndiff --git a/c.rs b/b.rs\nsimilarity index 100%\n";
 
         add_patches(&mut changes, output);
-        assert_eq!(changes[0].patch, "-old\n+new\n--- sql comment\n");
+        assert_eq!(
+            changes[0].patch,
+            "@@ -1 +1 @@ fn x\n-old\n+new\n--- sql comment\n"
+        );
         assert_eq!(changes[1].patch, "");
 
         changes[0].patch.clear();

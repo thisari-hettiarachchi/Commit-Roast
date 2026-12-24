@@ -25,9 +25,11 @@ fn prints_only_the_message() {
     // Paths and patches must not depend on the folder or on Git settings.
     git(&repo, &["config", "diff.noprefix", "true"]);
     git(&repo, &["config", "color.ui", "always"]);
-    assert_eq!(
-        stdout(&repo.join("src"), &["generate"]),
-        "feat(auth): add check_password\n"
+    let text = stdout(&repo.join("src"), &["generate"]);
+    assert!(
+        text.starts_with("feat(auth): add check_password\n\n- ")
+            && text.contains("\n- Update login.rs: add check_password\n"),
+        "{text}"
     );
 
     git(&repo, &["commit", "-m", "wip"]);

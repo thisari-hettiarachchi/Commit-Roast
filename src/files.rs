@@ -4,7 +4,10 @@ pub struct Change {
     pub kind: ChangeKind,
     /// The path from the top of the repository, separated by `/`.
     pub path: String,
-    /// The changed lines, each starting with `+` or `-`. Can be empty.
+    /// Where a renamed file was before, if that is known.
+    pub old_path: Option<String>,
+    /// The changed lines, each starting with `+` or `-`. Git's `@@` lines
+    /// stand between the edits. Can be empty.
     pub patch: String,
 }
 
@@ -13,8 +16,17 @@ impl Change {
         Self {
             kind,
             path: path.into(),
+            old_path: None,
             patch: String::new(),
         }
+    }
+
+    /// Counts the lines that were added (`+`) or removed (`-`).
+    pub(crate) fn count_lines(&self, side: char) -> usize {
+        self.patch
+            .lines()
+            .filter(|line| line.starts_with(side))
+            .count()
     }
 }
 
@@ -93,7 +105,7 @@ const CODE_EXTENSIONS: &[&str] = &[
 /// File names that only mean something together with their folder.
 const GENERIC_STEMS: &[&str] = &["__init__", "index", "lib", "main", "mod"];
 
-fn file_name(path: &str) -> &str {
+pub(crate) fn file_name(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or(path)
 }
 
@@ -113,7 +125,7 @@ pub(crate) fn is_test(path: &str) -> bool {
     type_of(path) == Some("test")
 }
 
-fn is_lock_file(path: &str) -> bool {
+pub(crate) fn is_lock_file(path: &str) -> bool {
     LOCK_FILES.contains(&file_name(path))
 }
 
@@ -170,7 +182,7 @@ pub(crate) fn main_changes(changes: &[Change]) -> Vec<&Change> {
     let main = prefer(main, |change| !is_lock_file(&change.path));
     let main = prefer(main, |change| type_of(&change.path).is_none());
     let mut main = prefer(main, |change| change.kind == ChangeKind::Added);
-    main.sort_by_key(|change| std::cmp::Reverse(change.patch.lines().count()));
+    main.sort_by_key(|change| std::cmp::Reverse(change.count_lines('+') + change.count_lines('-')));
     main
 }
 

@@ -61,6 +61,11 @@ than edited ones, and the file with the most changed lines is named first.
 If the change adds, removes or renames a function, class or similar, the
 suggestion uses its name: `feat(auth): add validate_password`.
 
+`commit-roast generate` and the panel also list what changed in each file, below the
+subject: functions, document sections, styles, and the names of settings and
+packages. Values of settings are never shown, because they can be secret. Files
+with nothing to name get a line count.
+
 The rules cannot know why a change was made, so the suggestion is a starting
 point to edit.
 
