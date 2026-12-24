@@ -1,7 +1,11 @@
-import { type Appearance, THEMES, type Theme } from "./messages.ts";
+import { type Settings, SPICE_LEVELS, type Spice, THEMES, type Theme } from "./messages.ts";
 
 export function isTheme(value: unknown): value is Theme {
   return THEMES.includes(value as Theme);
+}
+
+export function isSpice(value: unknown): value is Spice {
+  return SPICE_LEVELS.includes(value as Spice);
 }
 
 /** Accepts colours such as #ff7a3d, and empty text for "no colour". */
@@ -10,10 +14,11 @@ export function isAccentColor(value: unknown): value is string {
 }
 
 /** Settings are edited by hand, so wrong values fall back to the default. */
-export function readAppearance(theme: unknown, accentColor: unknown): Appearance {
+export function readSettings(theme: unknown, accentColor: unknown, spice: unknown): Settings {
   return {
     theme: isTheme(theme) ? theme : "auto",
     accentColor: isAccentColor(accentColor) ? accentColor : "",
+    spice: isSpice(spice) ? spice : "medium",
   };
 }
 

@@ -93,6 +93,22 @@
           "patternErrorMessage": "Use a colour such as #ff7a3d, or leave this empty.",
           "scope": "application",
           "markdownDescription": "A colour for buttons in the panel, such as `#ff7a3d`. Leave it empty to use the colour of the theme."
+        },
+        "commitRoast.spiceLevel": {
+          "type": "string",
+          "enum": [
+            "mild",
+            "medium",
+            "savage"
+          ],
+          "enumDescriptions": [
+            "Friendly teasing",
+            "A proper roast",
+            "No mercy for the message"
+          ],
+          "default": "medium",
+          "scope": "application",
+          "description": "How harsh the roasts in the panel are."
         }
       }
     }

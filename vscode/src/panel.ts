@@ -1,9 +1,10 @@
 import { randomBytes } from "node:crypto";
+import { basename } from "node:path";
 import * as vscode from "vscode";
-import { isAccentColor, isTheme, readAppearance } from "./appearance.ts";
 import type { Engine } from "./engine.ts";
 import type { GitApi, Repository } from "./git.ts";
-import type { FromPanel, ToPanel } from "./messages.ts";
+import type { FromPanel, Settings, Task, ToPanel } from "./messages.ts";
+import { isAccentColor, isSpice, isTheme, readSettings } from "./settings.ts";
 
 const REFRESH_DELAY = 200;
 
@@ -22,6 +23,11 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
   private refreshTimer: NodeJS.Timeout | undefined;
   /** Counts requests, so a slow old answer never replaces a newer one. */
   private latestRequest = 0;
+  /** The repository on screen, so a commit never goes to another one. */
+  private shown: Repository | undefined;
+  private isCommitting = false;
+  /** How the last commit ended, if the panel was hidden at that moment. */
+  private missedResult: ToPanel | undefined;
 
   constructor(extensionUri: vscode.Uri, engine: Engine, git: GitApi) {
     this.extensionUri = extensionUri;
@@ -43,7 +49,7 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
       }),
       vscode.workspace.onDidChangeConfiguration((event) => {
         if (event.affectsConfiguration("commitRoast")) {
-          this.sendAppearance();
+          this.sendSettings();
         }
       }),
     );
@@ -93,16 +99,31 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
     switch (message.type) {
       case "ready":
         this.isReady = true;
-        this.sendAppearance();
+        this.sendSettings();
         if (this.generateWhenReady) {
           this.generateWhenReady = false;
           await this.generate();
         } else {
           await this.refresh();
         }
+        if (this.isCommitting) {
+          this.send({ type: "committing" });
+        } else if (this.missedResult) {
+          this.send(this.missedResult);
+          this.missedResult = undefined;
+        }
         break;
       case "generate":
         await this.generate();
+        break;
+      case "judge":
+        await this.judge(message.message);
+        break;
+      case "use":
+        await this.use(message.message);
+        break;
+      case "commit":
+        await this.commit(message.message);
         break;
       case "openSourceControl":
         await vscode.commands.executeCommand("workbench.view.scm");
@@ -117,6 +138,11 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
           await this.saveSetting("accentColor", message.color);
         }
         break;
+      case "setSpice":
+        if (isSpice(message.spice)) {
+          await this.saveSetting("spiceLevel", message.spice);
+        }
+        break;
     }
   }
 
@@ -126,8 +152,8 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
         .getConfiguration("commitRoast")
         .update(name, value, vscode.ConfigurationTarget.Global);
     } catch (error) {
-      this.sendAppearance();
-      this.send({ type: "error", text: textOf(error) });
+      this.sendSettings();
+      this.sendError("other", error);
     }
   }
 
@@ -163,30 +189,95 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
     const { repositories } = this.git;
     const repository = repositories.find((each) => each.ui.selected) ?? repositories[0];
     if (!repository) {
-      this.send({ type: "files", files: null });
+      this.shown = undefined;
+      this.send({ type: "files", files: null, repository: null });
       return;
     }
 
     try {
       const result = await this.engine.generate(repository.rootUri.fsPath, this.git.git.path);
       if (request === this.latestRequest) {
-        this.send({ type: "files", files: result.files });
+        this.shown = repository;
+        const name = repositories.length > 1 ? basename(repository.rootUri.fsPath) : null;
+        this.send({ type: "files", files: result.files, repository: name });
       }
       // An answer to a click is always shown, even if the files changed since.
       if (withMessage) {
         this.send({ type: "generated", message: result.message });
       }
     } catch (error) {
-      this.send({ type: "error", text: textOf(error) });
+      this.sendError(withMessage ? "generate" : "files", error);
     }
   }
 
-  private sendAppearance(): void {
-    const settings = vscode.workspace.getConfiguration("commitRoast");
+  private async judge(message: string): Promise<void> {
+    if (!this.shown) {
+      return;
+    }
+    try {
+      const verdict = await this.engine.judge(
+        this.shown.rootUri.fsPath,
+        message,
+        this.settings().spice,
+        this.git.git.path,
+      );
+      this.send({ type: "verdict", message, verdict });
+    } catch (error) {
+      this.sendError("other", error);
+    }
+  }
+
+  private async use(message: string): Promise<void> {
+    if (this.shown) {
+      this.shown.inputBox.value = message;
+      this.send({ type: "used" });
+      await vscode.commands.executeCommand("workbench.view.scm");
+    }
+  }
+
+  private async commit(message: string): Promise<void> {
+    const repository = this.shown;
+    if (!repository || message.trim() === "" || this.isCommitting) {
+      return;
+    }
+    this.isCommitting = true;
+    let result: ToPanel;
+    try {
+      await repository.commit(message);
+      // The same text in Source Control has done its job. Other text is kept.
+      if (repository.inputBox.value === message) {
+        repository.inputBox.value = "";
+      }
+      result = { type: "committed" };
+    } catch (error) {
+      result = { type: "error", during: "commit", text: textOf(error) };
+    }
+    this.isCommitting = false;
+    if (this.isReady) {
+      this.send(result);
+    } else {
+      this.missedResult = result;
+    }
+  }
+
+  private sendError(during: Task, error: unknown): void {
+    this.send({ type: "error", during, text: textOf(error) });
+  }
+
+  private sendSettings(): void {
     this.send({
-      type: "appearance",
-      appearance: readAppearance(settings.get("theme"), settings.get("accentColor")),
+      type: "settings",
+      settings: this.settings(),
     });
+  }
+
+  private settings(): Settings {
+    const settings = vscode.workspace.getConfiguration("commitRoast");
+    return readSettings(
+      settings.get("theme"),
+      settings.get("accentColor"),
+      settings.get("spiceLevel"),
+    );
   }
 
   private send(message: ToPanel): void {
@@ -217,6 +308,11 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
   }
 }
 
+/** Git says why it failed in `stderr`, and only "Failed to execute git" in `message`. */
 function textOf(error: unknown): string {
+  const { stderr } = (error ?? {}) as { stderr?: unknown };
+  if (typeof stderr === "string" && stderr.trim() !== "") {
+    return stderr.trim();
+  }
   return error instanceof Error ? error.message : String(error);
 }
