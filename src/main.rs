@@ -9,8 +9,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use clap::error::ErrorKind;
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use commit_roast::{
-    Change, ChangeKind, Spice, check, generate, is_generated, roast, score, subject, suggest,
-    without_comments,
+    Change, ChangeKind, Secret, Spice, check, find_secrets, generate, is_generated, roast, score,
+    subject, suggest, without_comments,
 };
 use serde::Serialize;
 
@@ -162,6 +162,15 @@ impl Verdict {
 struct Generated {
     message: Option<String>,
     files: Vec<ChangedFile>,
+    secrets: Vec<FoundSecret>,
+}
+
+#[derive(Serialize)]
+struct FoundSecret {
+    path: String,
+    /// Missing if the whole file is the problem.
+    line: Option<usize>,
+    kind: &'static str,
 }
 
 #[derive(Serialize)]
@@ -213,11 +222,19 @@ fn roast_message_file(file: &Path, spice: Spice) -> Result<String, String> {
     if verdict.suggestion.is_some() {
         text.push_str("\nChange it with: git commit --amend");
     }
+    let secrets = find_secrets(&changes);
+    if !secrets.is_empty() {
+        text.push_str(&format!(
+            "\n{}\nUndo the commit before you push: git reset --soft HEAD~1",
+            describe_secrets(&secrets)
+        ));
+    }
     Ok(text)
 }
 
 fn generate_message(json: bool) -> Result<String, String> {
     let changes = git::staged_changes()?;
+    let secrets = find_secrets(&changes);
     let message =
         generate(&changes).map(|text| text.lines().map(printable).collect::<Vec<_>>().join("\n"));
     if json {
@@ -233,13 +250,38 @@ fn generate_message(json: bool) -> Result<String, String> {
                 },
             })
             .collect();
-        return to_json(&Generated { message, files });
+        let secrets = secrets
+            .into_iter()
+            .map(|Secret { path, line, kind }| FoundSecret { path, line, kind })
+            .collect();
+        return to_json(&Generated {
+            message,
+            files,
+            secrets,
+        });
     }
 
     if changes.is_empty() {
         return Err("no files are staged. Choose them with git add first".to_string());
     }
+    if !secrets.is_empty() {
+        // Kept apart from the message, which other programs may read.
+        eprintln!("{}", describe_secrets(&secrets));
+    }
     message.ok_or("could not find a good message for these files".to_string())
+}
+
+/// Says where the secrets are, but never shows them.
+fn describe_secrets(secrets: &[Secret]) -> String {
+    let mut text = "Warning: these staged files may hold secrets:".to_string();
+    for Secret { path, line, kind } in secrets {
+        let path = printable(path);
+        match line {
+            Some(line) => text.push_str(&format!("\n- {path}:{line}: {kind}")),
+            None => text.push_str(&format!("\n- {path}: {kind}")),
+        }
+    }
+    text
 }
 
 fn to_json(value: &impl Serialize) -> Result<String, String> {

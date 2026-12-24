@@ -223,6 +223,29 @@ p {
   color: var(--muted);
 }
 
+.warning {
+  display: grid;
+  gap: 4px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--vscode-inputValidation-warningBorder, #b89500);
+  border-radius: 4px;
+  background: var(--surface);
+  line-height: 1.5;
+}
+
+.warning ul {
+  max-height: 120px;
+  margin: 0;
+  padding-left: 18px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.warning p {
+  color: var(--muted);
+}
+
 /* Buttons */
 
 button {

@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Engine } from "../src/engine.ts";
+import { describeSecret } from "../src/messages.ts";
 
 const extension = dirname(dirname(fileURLToPath(import.meta.url)));
 const engine = new Engine(extension);
@@ -37,11 +38,16 @@ test("generates a message for the staged files", async () => {
   assert.deepEqual(await engine.generate(path), {
     message: "feat(auth): add පිවිසුම",
     files: [{ path: "src/auth/පිවිසුම.ts", change: "added" }],
+    secrets: [],
   });
 });
 
 test("has no message if nothing is staged", async () => {
-  assert.deepEqual(await engine.generate(repository("empty")), { message: null, files: [] });
+  assert.deepEqual(await engine.generate(repository("empty")), {
+    message: null,
+    files: [],
+    secrets: [],
+  });
 });
 
 test("explains what went wrong without the program name", async () => {
@@ -75,4 +81,20 @@ test("judges text that looks like an option or a command", async () => {
 test("suggests a better first line", async () => {
   const verdict = await engine.judge(folder, "Added login page.", "medium");
   assert.equal(verdict.suggestion, "feat: add login page");
+});
+
+test("finds secrets without repeating them", async () => {
+  const path = repository("secrets");
+  // Put together here, because GitHub rejects a push with text like this.
+  const token = `ghp_${"a1B2c3".repeat(6)}`;
+  writeFileSync(join(path, "api.ts"), `\nconst token = "${token}";\n`);
+  writeFileSync(join(path, ".env"), "A=1\n");
+  execFileSync("git", ["add", "."], { cwd: path });
+
+  const { secrets } = await engine.generate(path);
+  assert.deepEqual(secrets.map(describeSecret), [
+    ".env: settings file with secrets",
+    "api.ts:2: GitHub token",
+  ]);
+  assert.ok(!JSON.stringify(secrets).includes(token));
 });

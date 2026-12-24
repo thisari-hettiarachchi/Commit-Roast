@@ -2,8 +2,10 @@
 
 import {
   type ChangedFile,
+  describeSecret,
   type FromPanel,
   type Settings,
+  type Secret,
   SPICE_LEVELS,
   type Spice,
   THEMES,
@@ -69,6 +71,23 @@ const openSourceControl = element("button", {
   onclick: () => vscode.postMessage({ type: "openSourceControl" }),
 });
 const empty = element("div", { className: "empty" }, emptyText, openSourceControl);
+
+const secretList = element("ul");
+const secretWarning = element(
+  "div",
+  { className: "warning", hidden: true },
+  element("strong", { textContent: "Possible secrets" }),
+  secretList,
+  element("p", { textContent: "Unstage these, or move the secret out of the code." }),
+);
+secretWarning.setAttribute("role", "status");
+
+function showSecrets(secrets: Secret[]): void {
+  secretWarning.hidden = secrets.length === 0;
+  secretList.replaceChildren(
+    ...secrets.map((secret) => element("li", { textContent: describeSecret(secret) })),
+  );
+}
 
 function showFiles(files: ChangedFile[] | null, repository: string | null): void {
   const count = files?.length ?? 0;
@@ -370,6 +389,7 @@ document
       element("h2", {}, "Staged files", fileCount, repositoryName),
       fileList,
       empty,
+      secretWarning,
     ),
     element(
       "section",
@@ -409,6 +429,7 @@ window.addEventListener("message", (event: MessageEvent<ToPanel>) => {
       break;
     case "files":
       showFiles(event.data.files, event.data.repository);
+      showSecrets(event.data.secrets);
       if (isFilesNotice) {
         showNotice("");
       }
@@ -431,6 +452,9 @@ window.addEventListener("message", (event: MessageEvent<ToPanel>) => {
       message.value = "";
       messageChanged();
       showNotice("Committed.");
+      break;
+    case "notCommitted":
+      setCommitting(false);
       break;
     case "error":
       if (event.data.during === "generate") {

@@ -69,6 +69,18 @@ with nothing to name get a line count.
 The rules cannot know why a change was made, so the suggestion is a starting
 point to edit.
 
+## Secrets
+
+Added lines and file names are checked for keys and passwords: files such as
+`.env`, private keys, tokens of known services, passwords in addresses, and fixed
+values of names such as `API_KEY`. The place and kind are shown, never the secret.
+
+- `commit-roast generate` warns on the error output, so the message stays clean.
+- The Git hook warns below the roast, and never blocks.
+- The panel shows a warning, and **Commit** asks first.
+
+This knows common formats only, so no warning does not mean there is no secret.
+
 ## Spice level
 
 `--spice mild`, `--spice medium` (default) or `--spice savage`. The
