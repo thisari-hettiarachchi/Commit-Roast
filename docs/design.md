@@ -42,10 +42,16 @@ A clean message gets a compliment instead.
 
 ## Suggestions
 
-Suggestions come from the message and the paths of the changed files. For
-example, `fix stuff` with `src/auth/login.rs` staged becomes
-`fix(auth): update login`. The rules cannot know why a change was made, so the
-suggestion is a starting point to edit.
+If the message says something, the suggestion keeps its words and fixes the type,
+verb, case and ending: `Added login page.` becomes `feat: add login page`.
+
+If it says nothing, the suggestion describes the staged files. For example,
+`fix stuff` with a change to `src/auth/login.rs` becomes
+`fix(auth): update login`. Without staged files there is only a tip to stage
+them.
+
+The rules cannot know why a change was made, so the suggestion is a starting
+point to edit.
 
 ## Spice level
 
