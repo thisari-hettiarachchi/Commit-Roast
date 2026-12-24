@@ -8,7 +8,7 @@ mod suggest;
 mod verbs;
 
 pub use files::{Change, ChangeKind};
-pub use message::subject;
+pub use message::{is_generated, subject, without_comments};
 pub use roasts::roast;
 pub use rules::{Problem, check, score};
 pub use suggest::suggest;
