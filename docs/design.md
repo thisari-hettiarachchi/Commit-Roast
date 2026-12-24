@@ -19,6 +19,7 @@ Try: fix(auth): update login
 | --- | --- |
 | `commit-roast "<message>"` | Roasts the message |
 | `commit-roast last` | Roasts the latest commit that is not a merge. Never rewrites history. |
+| `commit-roast generate` | Prints a message for the staged files, and nothing else |
 | `commit-roast install` | Adds a `commit-msg` Git hook to the current repository |
 | `commit-roast uninstall` | Removes that hook |
 
@@ -54,6 +55,12 @@ If it says nothing, the suggestion describes the staged files. For example,
 `fix(auth): update login`. Without staged files there is only a tip to stage
 them.
 
+Code counts more than the tests, docs and settings around it, new files count more
+than edited ones, and the file with the most changed lines is named first.
+
+If the change adds, removes or renames a function, class or similar, the
+suggestion uses its name: `feat(auth): add validate_password`.
+
 The rules cannot know why a change was made, so the suggestion is a starting
 point to edit.
 
@@ -75,14 +82,32 @@ Roasts target the message, never the person or any group.
   the hooks folder.
 - `src/hook.rs`: adds and removes the hook.
 
-The only dependency is `clap`, for arguments.
+Dependencies: `clap` for arguments, `serde` and `serde_json` for `--json`.
+
+## VS Code extension
+
+Lives in `vscode/`. The interface is TypeScript. It runs the Rust program, which
+is packed inside the extension, with `--json`. There is one package per platform.
+
+- An icon in the activity bar opens a panel with the staged files.
+- **Generate message** writes a message into a box that can be edited. The score
+  and roast below it follow the text.
+- **Use** copies the message to the Source Control box. **Commit** commits the
+  staged files. Nothing is committed or pushed without a click.
+- A theme picker in the panel changes its colours. The default follows the
+  VS Code theme. The others are Ember, Ocean, Forest and Candy, each with a light
+  and a dark version, and there is a custom accent colour. The choice is saved in
+  the `commitRoast.theme` and `commitRoast.accentColor` settings.
+- High contrast themes in VS Code always win, so the panel stays readable.
 
 ## Approaches considered
 
-- **Rust CLI with a Git hook (chosen):** one small program that works in any
-  editor or terminal. It has no buttons.
-- **VS Code extension with a Rust core:** has buttons, but still needs
-  JavaScript, WebAssembly tooling and a Marketplace release.
+- **Rust program, with a VS Code extension that runs it (chosen):** one engine for
+  the terminal, the Git hook and the panel. Needs one package per platform.
+- **Rust compiled to WebAssembly:** one package for every platform, but needs
+  more tools, and the Git code would have to be written again.
+- **Rules written again in TypeScript:** simple to package, but two copies of the
+  rules would drift apart.
 - **LLM suggestions:** smarter, but need an API key and send code changes out.
 
 ## Not in v0.1.0

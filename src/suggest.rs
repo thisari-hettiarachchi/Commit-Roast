@@ -1,14 +1,15 @@
 use crate::files::{
-    Change, ChangeKind, common_scope, common_type, display_name, is_lock_file, is_scope_name,
+    Change, ChangeKind, common_scope, common_type, display_name, is_scope_name, main_changes,
 };
-use crate::message::{split_type, subject, words};
+use crate::message::{Typed, split_type, subject, words};
 use crate::rules::{check, is_shouting, is_too_short, is_vague};
+use crate::symbols::describe_symbols;
 use crate::verbs::{imperative_of, is_imperative};
 
 /// Suggests a better subject, or `None` if there is nothing useful to say.
 ///
 /// Keeps the user's words when they say something. Otherwise it describes the
-/// changed files. A suggestion always passes every rule.
+/// code or files that changed. A suggestion always passes every rule.
 pub fn suggest(message: &str, changes: &[Change]) -> Option<String> {
     if check(message).is_empty() {
         return None;
@@ -22,12 +23,36 @@ pub fn suggest(message: &str, changes: &[Change]) -> Option<String> {
     };
 
     let says_nothing = is_vague(text) || is_too_short(text);
-    let mut description = if says_nothing {
-        describe(changes)?
+    let descriptions = if says_nothing {
+        [describe_symbols(changes), describe_files(changes)]
     } else {
-        tidy(text)
+        [Some(tidy(text)), None]
     };
 
+    descriptions
+        .into_iter()
+        .flatten()
+        .map(|description| {
+            add_prefix(
+                subject,
+                typed.as_ref(),
+                label,
+                description,
+                says_nothing,
+                changes,
+            )
+        })
+        .find(|suggestion| check(suggestion).is_empty())
+}
+
+fn add_prefix(
+    subject: &str,
+    typed: Option<&Typed>,
+    label: Option<&str>,
+    mut description: String,
+    says_nothing: bool,
+    changes: &[Change],
+) -> String {
     let prefix = match typed {
         Some(typed) => typed.prefix.to_string(),
         None => {
@@ -44,15 +69,14 @@ pub fn suggest(message: &str, changes: &[Change]) -> Option<String> {
             let label_scope = label
                 .filter(|label| label_type.is_none() && !is_vague(label))
                 .map(str::to_lowercase);
-            match label_scope.or_else(|| common_scope(changes)) {
+            match label_scope.or_else(|| common_scope(&main_changes(changes))) {
                 Some(scope) => format!("{kind}({scope})"),
                 None => kind.to_string(),
             }
         }
     };
 
-    let suggestion = format!("{prefix}: {description}");
-    check(&suggestion).is_empty().then_some(suggestion)
+    format!("{prefix}: {description}")
 }
 
 /// Splits `login: add box` into its label and the rest.
@@ -80,7 +104,7 @@ fn guess_type(
     says_nothing: bool,
     changes: &[Change],
 ) -> &'static str {
-    if let Some(kind) = common_type(changes) {
+    if let Some(kind) = common_type(&main_changes(changes)) {
         return kind;
     }
 
@@ -126,14 +150,9 @@ fn tidy(text: &str) -> String {
     format!("{verb} {rest}").trim_end().to_string()
 }
 
-/// Describes the changed files, such as "update login and session".
-fn describe(changes: &[Change]) -> Option<String> {
-    let has_other_files = changes.iter().any(|change| !is_lock_file(&change.path));
-    let changes: Vec<&Change> = changes
-        .iter()
-        .filter(|change| !has_other_files || !is_lock_file(&change.path))
-        .collect();
-
+/// Describes the main files, such as "update login and session".
+fn describe_files(changes: &[Change]) -> Option<String> {
+    let changes = main_changes(changes);
     let first = changes.first()?;
     let verb = if changes.iter().any(|change| change.kind != first.kind) {
         "update"

@@ -5,6 +5,7 @@ mod message;
 mod roasts;
 mod rules;
 mod suggest;
+mod symbols;
 mod verbs;
 
 pub use files::{Change, ChangeKind};

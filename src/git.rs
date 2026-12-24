@@ -8,11 +8,10 @@ pub struct Commit {
     pub changes: Vec<Change>,
 }
 
-/// Returns the staged files, or nothing if Git or a repository is missing.
-pub fn staged_changes() -> Vec<Change> {
-    run(&["diff", "--cached", "--name-status", "-z", "--find-renames"])
-        .map(|output| parse_name_status(&output))
-        .unwrap_or_default()
+/// Returns the staged files.
+pub fn staged_changes() -> Result<Vec<Change>, String> {
+    require_repository()?;
+    changes(&["diff", "--cached"])
 }
 
 /// Returns the latest commit that is not a merge.
@@ -31,20 +30,56 @@ pub fn last_commit() -> Result<Commit, String> {
         .split_once('\n')
         .ok_or("this branch has no commits to roast yet")?;
 
-    let files = run(&[
-        "diff-tree",
-        "-r",
-        "--root",
-        "--no-commit-id",
-        "--name-status",
-        "-z",
-        "--find-renames",
-        hash,
-    ])?;
+    let changes = changes(&["diff-tree", "-r", "--root", "--no-commit-id", hash])?;
     Ok(Commit {
         message: message.to_string(),
-        changes: parse_name_status(&files),
+        changes,
     })
+}
+
+/// Runs a Git diff command and returns the files with their changed lines.
+fn changes(command: &[&str]) -> Result<Vec<Change>, String> {
+    let names = ["--find-renames", "--name-status", "-z"];
+    let mut changes = parse_name_status(&run(&[command, &names].concat())?);
+
+    let patch = [
+        "--find-renames",
+        "--patch",
+        "--unified=0",
+        "--no-color",
+        "--no-ext-diff",
+        "--no-textconv",
+    ];
+    let output = run(&[command, &patch].concat())?;
+    add_patches(&mut changes, &output);
+    Ok(changes)
+}
+
+/// Gives each file its part of the output. Git lists files in the same order.
+fn add_patches(changes: &mut [Change], output: &str) {
+    let start = "diff --git ";
+    let mut patches: Vec<String> = Vec::new();
+    let mut in_header = true;
+    for line in output.lines() {
+        if line.starts_with(start) {
+            patches.push(String::new());
+            in_header = true;
+        } else if line.starts_with("@@") {
+            in_header = false;
+        } else if !in_header {
+            if let Some(patch) = patches.last_mut() {
+                patch.push_str(line);
+                patch.push('\n');
+            }
+        }
+    }
+
+    // A file that became a link has two parts. Names alone are good enough then.
+    if patches.len() == changes.len() {
+        for (change, patch) in changes.iter_mut().zip(patches) {
+            change.patch = patch;
+        }
+    }
 }
 
 /// Returns the folder where Git looks for this repository's hooks.
@@ -101,10 +136,7 @@ fn parse_name_status(output: &str) -> Vec<Change> {
             Some(b'C') => (ChangeKind::Added, fields.next()),
             _ => (ChangeKind::Modified, Some(path)),
         };
-        changes.extend(path.map(|path| Change {
-            kind,
-            path: path.to_string(),
-        }));
+        changes.extend(path.map(|path| Change::new(kind, path)));
     }
     changes
 }
@@ -131,6 +163,23 @@ mod tests {
         ]
         .map(|(kind, path)| (kind, path.to_string()));
         assert_eq!(found, expected);
+    }
+
+    #[test]
+    fn gives_each_file_its_changed_lines() {
+        let mut changes = [
+            Change::new(ChangeKind::Modified, "a.rs"),
+            Change::new(ChangeKind::Renamed, "b.rs"),
+        ];
+        let output = "diff --git a/a.rs b/a.rs\n--- a/a.rs\n+++ b/a.rs\n@@ -1 +1 @@ fn x\n-old\n+new\n--- sql comment\ndiff --git a/c.rs b/b.rs\nsimilarity index 100%\n";
+
+        add_patches(&mut changes, output);
+        assert_eq!(changes[0].patch, "-old\n+new\n--- sql comment\n");
+        assert_eq!(changes[1].patch, "");
+
+        changes[0].patch.clear();
+        add_patches(&mut changes[..1], output);
+        assert_eq!(changes[0].patch, "");
     }
 
     #[test]
