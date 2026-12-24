@@ -4,6 +4,7 @@ import {
   type ChangedFile,
   describeSecret,
   type FromPanel,
+  type Part,
   type Settings,
   type Secret,
   SPICE_LEVELS,
@@ -17,6 +18,8 @@ import { textColorOn } from "../settings.ts";
 
 interface SavedState {
   message: string;
+  /** The part that the message is about, if the files are split. */
+  picked?: string;
 }
 
 declare function acquireVsCodeApi(): {
@@ -89,6 +92,77 @@ function showSecrets(secrets: Secret[]): void {
   );
 }
 
+// Split
+
+let parts: Part[] = [];
+/** The key of the part that Commit is limited to, or empty for every file. */
+let picked = vscode.getState()?.picked ?? "";
+const keyOf = (part: Part) => JSON.stringify(part.paths);
+const pickedPart = () => parts.find((part) => keyOf(part) === picked);
+
+const splitTitle = element("strong");
+const partList = element("div", { className: "parts" });
+const split = element(
+  "div",
+  { className: "split", hidden: true },
+  splitTitle,
+  element("p", { textContent: "Pick one to commit only its files. The rest stay staged." }),
+  partList,
+);
+
+function showParts(newParts: Part[]): void {
+  parts = newParts;
+  if (picked !== "" && !pickedPart()) {
+    // Without this, Commit would silently take every file.
+    setPicked("");
+    showNotice("The staged files changed, so Commit takes all of them now.");
+  }
+  split.hidden = parts.length === 0;
+  splitTitle.textContent = `This looks like ${parts.length} commits`;
+  partList.replaceChildren(...parts.map(partButton));
+}
+
+function partButton(part: Part): HTMLButtonElement {
+  const button = element(
+    "button",
+    {
+      type: "button",
+      className: "part",
+      title: part.files.join("\n"),
+      onclick: () => {
+        if (keyOf(part) === picked) {
+          setPicked("");
+        } else {
+          setPicked(keyOf(part));
+          showGenerated(part.message);
+        }
+      },
+    },
+    element("span", { textContent: part.message.split("\n", 1)[0] ?? "" }),
+    element("span", { className: "folder", textContent: countFiles(part.files.length) }),
+  );
+  button.dataset.part = keyOf(part);
+  button.setAttribute("aria-pressed", String(keyOf(part) === picked));
+  return button;
+}
+
+function countFiles(count: number): string {
+  return count === 1 ? "1 file" : `${count} files`;
+}
+
+function setPicked(key: string): void {
+  picked = key;
+  for (const button of partList.querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", String(button.dataset.part === key));
+  }
+  saveState();
+  updateButtons();
+}
+
+function saveState(): void {
+  vscode.setState({ message: message.value, picked });
+}
+
 function showFiles(files: ChangedFile[] | null, repository: string | null): void {
   const count = files?.length ?? 0;
   hasFiles = count > 0;
@@ -130,6 +204,7 @@ const generate = element("button", {
   textContent: "Generate message",
   disabled: true,
   onclick: () => {
+    setPicked("");
     setBusy(true);
     vscode.postMessage({ type: "generate" });
   },
@@ -153,7 +228,6 @@ const use = element("button", {
   type: "button",
   className: "secondary",
   textContent: "Use",
-  title: "Copy the message to Source Control",
   onclick: () => vscode.postMessage({ type: "use", message: message.value.trim() }),
 });
 
@@ -165,7 +239,11 @@ const commit = element("button", {
   onclick: () => {
     setCommitting(true);
     showNotice("");
-    vscode.postMessage({ type: "commit", message: message.value.trim() });
+    vscode.postMessage({
+      type: "commit",
+      message: message.value.trim(),
+      paths: pickedPart()?.paths ?? null,
+    });
   },
 });
 
@@ -174,7 +252,6 @@ let isCommitting = false;
 /** Nothing can change while Git works, so a commit cannot start twice. */
 function setCommitting(committing: boolean): void {
   isCommitting = committing;
-  commit.textContent = committing ? "Committing..." : "Commit";
   message.readOnly = committing;
   updateButtons();
 }
@@ -182,12 +259,26 @@ function setCommitting(committing: boolean): void {
 function updateButtons(): void {
   const isEmpty = message.value.trim() === "";
   generate.disabled = !hasFiles || isCommitting;
-  use.disabled = isEmpty || isCommitting;
+  const part = pickedPart();
+  use.disabled = isEmpty || isCommitting || part !== undefined;
+  use.title = part
+    ? "Source Control would commit every staged file"
+    : "Copy the message to Source Control";
+  if (isCommitting) {
+    commit.textContent = "Committing...";
+  } else if (part) {
+    commit.textContent = `Commit ${countFiles(part.files.length)}`;
+  } else {
+    commit.textContent = parts.length > 0 ? "Commit all" : "Commit";
+  }
+  for (const button of partList.querySelectorAll("button")) {
+    button.disabled = isCommitting;
+  }
   commit.disabled = isEmpty || !hasFiles || isCommitting;
 }
 
 function messageChanged(): void {
-  vscode.setState({ message: message.value });
+  saveState();
   updateButtons();
   judgeSoon();
 }
@@ -390,6 +481,7 @@ document
       fileList,
       empty,
       secretWarning,
+      split,
     ),
     element(
       "section",
@@ -433,9 +525,13 @@ window.addEventListener("message", (event: MessageEvent<ToPanel>) => {
       if (isFilesNotice) {
         showNotice("");
       }
+      showParts(event.data.parts);
+      updateButtons();
       judgeSoon();
       break;
     case "generated":
+      // This message is about every file, even if a part was picked meanwhile.
+      setPicked("");
       showGenerated(event.data.message);
       break;
     case "verdict":
@@ -449,6 +545,7 @@ window.addEventListener("message", (event: MessageEvent<ToPanel>) => {
       break;
     case "committed":
       setCommitting(false);
+      setPicked("");
       message.value = "";
       messageChanged();
       showNotice("Committed.");

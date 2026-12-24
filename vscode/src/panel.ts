@@ -11,6 +11,7 @@ import {
   type Task,
   type ToPanel,
 } from "./messages.ts";
+import { commitOnly } from "./parts.ts";
 import { isAccentColor, isSpice, isTheme, readSettings } from "./settings.ts";
 
 const REFRESH_DELAY = 200;
@@ -132,7 +133,7 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
         await this.use(message.message);
         break;
       case "commit":
-        await this.commit(message.message);
+        await this.commit(message.message, message.paths);
         break;
       case "openSourceControl":
         await vscode.commands.executeCommand("workbench.view.scm");
@@ -191,7 +192,8 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
   }
 
   private async ask(withMessage: boolean): Promise<void> {
-    if (!this.isReady) {
+    // During a commit, files can be unstaged for a moment.
+    if (!this.isReady || (this.isCommitting && !withMessage)) {
       return;
     }
     const request = ++this.latestRequest;
@@ -199,7 +201,7 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
     const repository = repositories.find((each) => each.ui.selected) ?? repositories[0];
     if (!repository) {
       this.shown = undefined;
-      this.send({ type: "files", files: null, secrets: [], repository: null });
+      this.send({ type: "files", files: null, secrets: [], parts: [], repository: null });
       return;
     }
 
@@ -208,12 +210,8 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
       if (request === this.latestRequest) {
         this.shown = repository;
         const name = repositories.length > 1 ? basename(repository.rootUri.fsPath) : null;
-        this.send({
-          type: "files",
-          files: result.files,
-          secrets: result.secrets,
-          repository: name,
-        });
+        const { files, secrets, parts } = result;
+        this.send({ type: "files", files, secrets, parts, repository: name });
       }
       // An answer to a click is always shown, even if the files changed since.
       if (withMessage) {
@@ -249,7 +247,7 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
     }
   }
 
-  private async commit(message: string): Promise<void> {
+  private async commit(message: string, paths: string[] | null): Promise<void> {
     const repository = this.shown;
     if (!repository || message.trim() === "" || this.isCommitting) {
       return;
@@ -258,9 +256,17 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
     let result: ToPanel;
     try {
       // Looks again, because the files on screen can be a moment old.
-      const { secrets } = await this.engine.generate(repository.rootUri.fsPath, this.git.git.path);
+      const { secrets: all } = await this.engine.generate(
+        repository.rootUri.fsPath,
+        this.git.git.path,
+      );
+      const secrets = all.filter(({ path }) => paths === null || paths.includes(path));
       if (secrets.length === 0 || (await confirmSecrets(secrets))) {
-        await repository.commit(message);
+        if (paths === null) {
+          await repository.commit(message);
+        } else {
+          await commitOnly(this.git.git.path, repository.rootUri.fsPath, paths, message);
+        }
         // The same text in Source Control has done its job. Other text is kept.
         if (repository.inputBox.value === message) {
           repository.inputBox.value = "";
@@ -273,6 +279,7 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
       result = { type: "error", during: "commit", text: textOf(error) };
     }
     this.isCommitting = false;
+    this.refreshSoon();
     if (this.isReady) {
       this.send(result);
     } else {

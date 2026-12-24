@@ -9,8 +9,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use clap::error::ErrorKind;
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use commit_roast::{
-    Change, ChangeKind, Secret, Spice, check, find_secrets, generate, is_generated, roast, score,
-    subject, suggest, without_comments,
+    Change, ChangeKind, Part, Secret, Spice, check, find_secrets, generate, is_generated, roast,
+    score, split, subject, suggest, without_comments,
 };
 use serde::Serialize;
 
@@ -163,6 +163,16 @@ struct Generated {
     message: Option<String>,
     files: Vec<ChangedFile>,
     secrets: Vec<FoundSecret>,
+    /// Empty if one commit is fine.
+    parts: Vec<CommitPart>,
+}
+
+#[derive(Serialize)]
+struct CommitPart {
+    message: String,
+    files: Vec<String>,
+    /// The files, and where moved files were before.
+    paths: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -235,8 +245,8 @@ fn roast_message_file(file: &Path, spice: Spice) -> Result<String, String> {
 fn generate_message(json: bool) -> Result<String, String> {
     let changes = git::staged_changes()?;
     let secrets = find_secrets(&changes);
-    let message =
-        generate(&changes).map(|text| text.lines().map(printable).collect::<Vec<_>>().join("\n"));
+    let parts = split(&changes);
+    let message = generate(&changes).map(|text| printable_lines(&text));
     if json {
         let files = changes
             .into_iter()
@@ -258,6 +268,14 @@ fn generate_message(json: bool) -> Result<String, String> {
             message,
             files,
             secrets,
+            parts: parts
+                .into_iter()
+                .map(|part| CommitPart {
+                    message: printable_lines(&part.message),
+                    files: part.files,
+                    paths: part.paths,
+                })
+                .collect(),
         });
     }
 
@@ -267,6 +285,9 @@ fn generate_message(json: bool) -> Result<String, String> {
     if !secrets.is_empty() {
         // Kept apart from the message, which other programs may read.
         eprintln!("{}", describe_secrets(&secrets));
+    }
+    if !parts.is_empty() {
+        eprintln!("{}", describe_parts(&parts));
     }
     message.ok_or("could not find a good message for these files".to_string())
 }
@@ -284,6 +305,18 @@ fn describe_secrets(secrets: &[Secret]) -> String {
     text
 }
 
+fn describe_parts(parts: &[Part]) -> String {
+    let mut text = format!("Tip: this looks like {} commits:", parts.len());
+    for part in parts {
+        text.push_str(&format!(
+            "\n- {} ({})",
+            printable(subject(&part.message)),
+            printable(&part.files.join(", "))
+        ));
+    }
+    text
+}
+
 fn to_json(value: &impl Serialize) -> Result<String, String> {
     serde_json::to_string(value).map_err(|error| format!("could not write JSON: {error}"))
 }
@@ -291,6 +324,10 @@ fn to_json(value: &impl Serialize) -> Result<String, String> {
 /// Control characters could change the terminal, so they are not printed.
 fn printable(text: &str) -> String {
     text.chars().filter(|c| !c.is_control()).collect()
+}
+
+fn printable_lines(text: &str) -> String {
+    text.lines().map(printable).collect::<Vec<_>>().join("\n")
 }
 
 /// Changes on every run, so the same message gets different roasts.

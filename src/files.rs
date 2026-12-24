@@ -76,7 +76,7 @@ const CI_PATHS: &[&str] = &[
 ];
 
 /// Folders that are too common to be a useful scope.
-const GENERIC_FOLDERS: &[&str] = &[
+pub(crate) const GENERIC_FOLDERS: &[&str] = &[
     "__tests__",
     "app",
     "apps",
@@ -103,13 +103,13 @@ const CODE_EXTENSIONS: &[&str] = &[
 ];
 
 /// File names that only mean something together with their folder.
-const GENERIC_STEMS: &[&str] = &["__init__", "index", "lib", "main", "mod"];
+pub(crate) const GENERIC_STEMS: &[&str] = &["__init__", "index", "lib", "main", "mod"];
 
 pub(crate) fn file_name(path: &str) -> &str {
     path.rsplit('/').next().unwrap_or(path)
 }
 
-fn folders(path: &str) -> Vec<&str> {
+pub(crate) fn folders(path: &str) -> Vec<&str> {
     let mut parts: Vec<&str> = path.split('/').collect();
     parts.pop();
     parts
@@ -130,7 +130,7 @@ pub(crate) fn is_lock_file(path: &str) -> bool {
 }
 
 /// Returns the type that fits a single file, if the path makes it clear.
-fn type_of(path: &str) -> Option<&'static str> {
+pub(crate) fn type_of(path: &str) -> Option<&'static str> {
     let name = file_name(path);
     let folders = folders(path);
     let in_folder = |names: &[&str]| folders.iter().any(|folder| names.contains(folder));
