@@ -252,11 +252,11 @@ button {
 }
 
 .primary:hover:enabled,
-.secondary:hover {
+.secondary:hover:enabled {
   filter: brightness(1.08);
 }
 
-.primary:disabled {
+button:disabled {
   opacity: 0.5;
   cursor: default;
 }
@@ -302,11 +302,61 @@ textarea::placeholder {
   opacity: 1;
 }
 
-.notice {
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
   margin-top: 8px;
 }
 
-/* Appearance */
+.notice {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* Score and roast */
+
+.verdict {
+  display: grid;
+  gap: 6px;
+  margin-top: 16px;
+  line-height: 1.5;
+}
+
+.verdict strong {
+  font-size: 1.5em;
+  line-height: 1.2;
+}
+
+.verdict ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+
+.better {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.better code {
+  background: none;
+  color: inherit;
+  font-family: var(--vscode-editor-font-family);
+  overflow-wrap: anywhere;
+}
+
+.better .link {
+  padding: 0;
+}
+
+/* Settings */
 
 summary {
   margin-left: -2px;
@@ -383,13 +433,23 @@ input:focus-visible + .swatch {
   outline-offset: 2px;
 }
 
-.accent {
+.setting {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-height: 32px;
 }
 
-.accent input {
+select {
+  padding: 3px 6px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.setting input {
   width: 32px;
   height: 22px;
   padding: 0;

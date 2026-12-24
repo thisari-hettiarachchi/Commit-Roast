@@ -1,14 +1,17 @@
 // Runs inside the panel. It only draws, and asks the extension to do the work.
 
-import { textColorOn } from "../appearance.ts";
 import {
-  type Appearance,
   type ChangedFile,
   type FromPanel,
+  type Settings,
+  SPICE_LEVELS,
+  type Spice,
   THEMES,
   type Theme,
   type ToPanel,
+  type Verdict,
 } from "../messages.ts";
+import { textColorOn } from "../settings.ts";
 
 interface SavedState {
   message: string;
@@ -28,6 +31,15 @@ const THEME_NAMES: Record<Theme, string> = {
   candy: "Candy",
 };
 
+const SPICE_NAMES: Record<Spice, string> = {
+  mild: "Mild",
+  medium: "Medium",
+  savage: "Savage",
+};
+
+/** How long to wait after a key press before asking for a score. */
+const JUDGE_DELAY = 250;
+
 const CHANGE_LETTERS = { added: "A", modified: "M", deleted: "D", renamed: "R" } as const;
 
 const vscode = acquireVsCodeApi();
@@ -45,6 +57,8 @@ function element<Tag extends keyof HTMLElementTagNameMap>(
 
 // Files
 
+let hasFiles = false;
+const repositoryName = element("span", { className: "count" });
 const fileCount = element("span", { className: "count" });
 const fileList = element("ul", { className: "files" });
 const emptyText = element("p");
@@ -56,12 +70,14 @@ const openSourceControl = element("button", {
 });
 const empty = element("div", { className: "empty" }, emptyText, openSourceControl);
 
-function showFiles(files: ChangedFile[] | null): void {
-  const hasFiles = files !== null && files.length > 0;
-  fileCount.textContent = hasFiles ? String(files.length) : "";
+function showFiles(files: ChangedFile[] | null, repository: string | null): void {
+  const count = files?.length ?? 0;
+  hasFiles = count > 0;
+  fileCount.textContent = hasFiles ? String(count) : "";
   fileList.hidden = !hasFiles;
   empty.hidden = hasFiles;
-  generate.disabled = !hasFiles;
+  repositoryName.textContent = repository === null ? "" : `in ${repository}`;
+  updateButtons();
   openSourceControl.hidden = files === null;
   emptyText.textContent =
     files === null
@@ -106,7 +122,7 @@ const message = element("textarea", {
   placeholder: "Your message appears here. You can edit it.",
   value: vscode.getState()?.message ?? "",
   oninput: () => {
-    saveMessage();
+    messageChanged();
     showNotice("");
   },
 });
@@ -114,8 +130,119 @@ const message = element("textarea", {
 const notice = element("p", { className: "notice", hidden: true });
 notice.setAttribute("role", "status");
 
-function saveMessage(): void {
+const use = element("button", {
+  type: "button",
+  className: "secondary",
+  textContent: "Use",
+  title: "Copy the message to Source Control",
+  onclick: () => vscode.postMessage({ type: "use", message: message.value.trim() }),
+});
+
+const commit = element("button", {
+  type: "button",
+  className: "secondary",
+  textContent: "Commit",
+  title: "Commit the staged files with this message",
+  onclick: () => {
+    setCommitting(true);
+    showNotice("");
+    vscode.postMessage({ type: "commit", message: message.value.trim() });
+  },
+});
+
+let isCommitting = false;
+
+/** Nothing can change while Git works, so a commit cannot start twice. */
+function setCommitting(committing: boolean): void {
+  isCommitting = committing;
+  commit.textContent = committing ? "Committing..." : "Commit";
+  message.readOnly = committing;
+  updateButtons();
+}
+
+function updateButtons(): void {
+  const isEmpty = message.value.trim() === "";
+  generate.disabled = !hasFiles || isCommitting;
+  use.disabled = isEmpty || isCommitting;
+  commit.disabled = isEmpty || !hasFiles || isCommitting;
+}
+
+function messageChanged(): void {
   vscode.setState({ message: message.value });
+  updateButtons();
+  judgeSoon();
+}
+
+// Score and roast
+
+const score = element("strong");
+const roast = element("p");
+roast.setAttribute("role", "status");
+const problems = element("ul");
+const suggestion = element("code");
+const useSuggestion = element("button", {
+  type: "button",
+  className: "link",
+  textContent: "Use this first line",
+  onclick: () => {
+    // Keeps the list below the first line.
+    message.value = message.value.replace(/^\s*.*/, () => suggestion.textContent ?? "");
+    messageChanged();
+    message.focus();
+  },
+});
+const better = element("div", { className: "better" }, suggestion, useSuggestion);
+const verdict = element(
+  "div",
+  { className: "verdict", hidden: true },
+  score,
+  roast,
+  problems,
+  better,
+);
+
+let judgeTimer: number | undefined;
+/** What the roast on screen is about, so it does not change with every key. */
+let roastedFor = "";
+
+function judgeSoon(): void {
+  clearTimeout(judgeTimer);
+  judgeTimer = undefined;
+  if (message.value.trim() === "") {
+    verdict.hidden = true;
+    roastedFor = "";
+    return;
+  }
+  judgeTimer = setTimeout(() => {
+    judgeTimer = undefined;
+    vscode.postMessage({ type: "judge", message: message.value });
+  }, JUDGE_DELAY);
+}
+
+function showVerdict(judged: string, result: Verdict): void {
+  // A newer question is on its way, so this answer is already old.
+  if (judged !== message.value || judgeTimer !== undefined) {
+    return;
+  }
+  // A good message needs no comment.
+  if (result.problems.length === 0) {
+    verdict.hidden = true;
+    roastedFor = "";
+    return;
+  }
+  const about = JSON.stringify([result.score, result.problems]);
+  if (about !== roastedFor) {
+    roast.textContent = result.roast;
+    roastedFor = about;
+  }
+  score.textContent = result.score === null ? "" : `${result.score}/10`;
+  score.hidden = result.score === null;
+  problems.replaceChildren(
+    ...result.problems.map((problem) => element("li", { textContent: problem })),
+  );
+  suggestion.textContent = result.suggestion;
+  better.hidden = result.suggestion === null;
+  verdict.hidden = false;
 }
 
 function setBusy(busy: boolean): void {
@@ -123,7 +250,11 @@ function setBusy(busy: boolean): void {
   generate.setAttribute("aria-busy", String(busy));
 }
 
+/** True if the notice is about the file list, so a fresh list clears it. */
+let isFilesNotice = false;
+
 function showNotice(text: string): void {
+  isFilesNotice = false;
   notice.textContent = text;
   notice.hidden = text === "";
 }
@@ -136,11 +267,12 @@ function showGenerated(text: string | null): void {
   }
   showNotice("");
   message.value = text;
-  saveMessage();
+  roastedFor = "";
+  messageChanged();
   message.focus();
 }
 
-// Appearance
+// Settings
 
 const themeInputs = THEMES.map((theme) =>
   element("input", {
@@ -178,6 +310,15 @@ const resetAccent = element("button", {
   onclick: () => vscode.postMessage({ type: "setAccentColor", color: "" }),
 });
 
+const spice = element(
+  "select",
+  {
+    id: "spice",
+    onchange: () => vscode.postMessage({ type: "setSpice", spice: spice.value as Spice }),
+  },
+  ...SPICE_LEVELS.map((value) => element("option", { value, textContent: SPICE_NAMES[value] })),
+);
+
 function applyAccent(color: string): void {
   const { style } = document.body;
   if (color === "") {
@@ -189,7 +330,16 @@ function applyAccent(color: string): void {
   }
 }
 
-function showAppearance({ theme, accentColor }: Appearance): void {
+let spiceOnScreen: Spice | undefined;
+
+function showSettings({ theme, accentColor, spice: level }: Settings): void {
+  spice.value = level;
+  if (level !== spiceOnScreen) {
+    spiceOnScreen = level;
+    // A new level needs a new roast.
+    roastedFor = "";
+    judgeSoon();
+  }
   document.body.dataset.theme = theme;
   for (const input of themeInputs) {
     input.checked = input.value === theme;
@@ -211,55 +361,88 @@ function currentAccent(): string {
 
 // Page
 
-document.getElementById("panel")?.append(
-  element(
-    "section",
-    {},
-    element("h2", {}, "Staged files", fileCount),
-    fileList,
-    empty,
-  ),
-  element(
-    "section",
-    {},
-    generate,
-    element("label", { htmlFor: "message", textContent: "Message" }),
-    message,
-    notice,
-  ),
-  element(
-    "details",
-    {},
-    element("summary", { textContent: "Appearance" }),
-    themes,
+document
+  .getElementById("panel")
+  ?.append(
     element(
-      "div",
-      { className: "accent" },
-      element("label", { htmlFor: "accent", textContent: "Accent colour" }),
-      accent,
-      resetAccent,
+      "section",
+      {},
+      element("h2", {}, "Staged files", fileCount, repositoryName),
+      fileList,
+      empty,
     ),
-  ),
-);
+    element(
+      "section",
+      {},
+      generate,
+      element("label", { htmlFor: "message", textContent: "Message" }),
+      message,
+      element("div", { className: "actions" }, use, commit),
+      notice,
+      verdict,
+    ),
+    element(
+      "details",
+      {},
+      element("summary", { textContent: "Settings" }),
+      themes,
+      element(
+        "div",
+        { className: "setting" },
+        element("label", { htmlFor: "accent", textContent: "Accent colour" }),
+        accent,
+        resetAccent,
+      ),
+      element(
+        "div",
+        { className: "setting" },
+        element("label", { htmlFor: "spice", textContent: "Spice level" }),
+        spice,
+      ),
+    ),
+  );
 
 window.addEventListener("message", (event: MessageEvent<ToPanel>) => {
   switch (event.data.type) {
-    case "appearance":
-      showAppearance(event.data.appearance);
+    case "settings":
+      showSettings(event.data.settings);
       break;
     case "files":
-      showNotice("");
-      showFiles(event.data.files);
+      showFiles(event.data.files, event.data.repository);
+      if (isFilesNotice) {
+        showNotice("");
+      }
+      judgeSoon();
       break;
     case "generated":
       showGenerated(event.data.message);
       break;
+    case "verdict":
+      showVerdict(event.data.message, event.data.verdict);
+      break;
+    case "used":
+      showNotice("Copied to Source Control.");
+      break;
+    case "committing":
+      setCommitting(true);
+      break;
+    case "committed":
+      setCommitting(false);
+      message.value = "";
+      messageChanged();
+      showNotice("Committed.");
+      break;
     case "error":
-      setBusy(false);
+      if (event.data.during === "generate") {
+        setBusy(false);
+      } else if (event.data.during === "commit") {
+        setCommitting(false);
+      }
       showNotice(`Something went wrong: ${event.data.text}`);
+      isFilesNotice = event.data.during === "files";
       break;
   }
 });
 
-showFiles([]);
+showFiles([], null);
 vscode.postMessage({ type: "ready" });

@@ -2,7 +2,7 @@
 
 import { execFile } from "node:child_process";
 import { delimiter, dirname, join } from "node:path";
-import type { Generated } from "./messages.ts";
+import type { Generated, Spice, Verdict } from "./messages.ts";
 
 export class Engine {
   private readonly program: string;
@@ -16,6 +16,19 @@ export class Engine {
   async generate(repository: string, gitPath?: string): Promise<Generated> {
     const output = await this.run(["generate", "--json"], repository, gitPath);
     return JSON.parse(output) as Generated;
+  }
+
+  /** Scores and roasts a message. Only its first line with text counts. */
+  async judge(
+    repository: string,
+    message: string,
+    spice: Spice,
+    gitPath?: string,
+  ): Promise<Verdict> {
+    // The first line is enough, and Windows limits how long arguments can be.
+    const subject = message.trim().split(/\r?\n/, 1)[0]?.replaceAll("\0", "") ?? "";
+    const args = ["--json", "--spice", spice, "--", subject];
+    return JSON.parse(await this.run(args, repository, gitPath)) as Verdict;
   }
 
   private run(args: string[], cwd: string, gitPath?: string): Promise<string> {

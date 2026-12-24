@@ -1,18 +1,19 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isAccentColor, readAppearance, textColorOn } from "../src/appearance.ts";
+import { isAccentColor, readSettings, textColorOn } from "../src/settings.ts";
 
 test("keeps settings that are correct", () => {
-  assert.deepEqual(readAppearance("ocean", "#FF7a3d"), {
+  assert.deepEqual(readSettings("ocean", "#FF7a3d", "savage"), {
     theme: "ocean",
     accentColor: "#FF7a3d",
+    spice: "savage",
   });
 });
 
 test("replaces settings that are wrong", () => {
-  const defaults = { theme: "auto", accentColor: "" };
-  assert.deepEqual(readAppearance("neon", "red"), defaults);
-  assert.deepEqual(readAppearance(undefined, 7), defaults);
+  const defaults = { theme: "auto", accentColor: "", spice: "medium" };
+  assert.deepEqual(readSettings("neon", "red", "nuclear"), defaults);
+  assert.deepEqual(readSettings(undefined, 7, null), defaults);
 });
 
 test("accepts only full hex colours", () => {

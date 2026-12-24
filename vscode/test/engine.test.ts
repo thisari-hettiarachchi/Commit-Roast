@@ -56,3 +56,23 @@ test("explains what went wrong without the program name", async () => {
 test("fails clearly if the program is missing", async () => {
   await assert.rejects(new Engine(folder).generate(folder), /ENOENT/);
 });
+
+test("judges the first line of a message", async () => {
+  const verdict = await engine.judge(folder, "\n  fix stuff\n\n- Add a good list", "savage");
+
+  assert.equal(verdict.score, 2);
+  assert.equal(verdict.problems.length, 2);
+  assert.equal(verdict.suggestion, null);
+  assert.ok(verdict.roast.length > 0);
+});
+
+test("judges text that looks like an option or a command", async () => {
+  for (const message of ["--help", "last", 'say "hi" & exit %PATH%']) {
+    assert.equal(typeof (await engine.judge(folder, message, "mild")).score, "number");
+  }
+});
+
+test("suggests a better first line", async () => {
+  const verdict = await engine.judge(folder, "Added login page.", "medium");
+  assert.equal(verdict.suggestion, "feat: add login page");
+});

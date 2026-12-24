@@ -96,13 +96,15 @@ is packed inside the extension, with `--json`. There is one package per platform
 
 - An icon in the activity bar opens a panel with the staged files.
 - **Generate message** writes a message into a box that can be edited. The score
-  and roast below it follow the text.
+  and roast below it follow the text, and are hidden if nothing is wrong.
 - **Use** copies the message to the Source Control box. **Commit** commits the
   staged files. Nothing is committed or pushed without a click.
 - A theme picker in the panel changes its colours. The default follows the
   VS Code theme. The others are Ember, Ocean, Forest and Candy, each with a light
   and a dark version, and there is a custom accent colour. The choice is saved in
   the `commitRoast.theme` and `commitRoast.accentColor` settings.
+- The spice level is chosen in the panel too, and saved in
+  `commitRoast.spiceLevel`.
 - High contrast themes in VS Code always win, so the panel stays readable.
 
 ## Approaches considered

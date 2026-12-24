@@ -5,8 +5,11 @@ import type { Event, Uri } from "vscode";
 
 export interface Repository {
   readonly rootUri: Uri;
+  readonly inputBox: { value: string };
   readonly state: { readonly onDidChange: Event<void> };
   readonly ui: { readonly selected: boolean; readonly onDidChange: Event<void> };
+  /** Commits the staged files, and runs the hooks of the repository. */
+  commit(message: string): Promise<void>;
 }
 
 export interface GitApi {
