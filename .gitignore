@@ -1,15 +1,5 @@
-# Dependencies
-node_modules/
-
 # Build output
-dist/
-out/
-*.vsix
-*.tsbuildinfo
-
-# Tests
-coverage/
-.vscode-test/
+/target/
 
 # Environment and logs
 .env

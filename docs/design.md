@@ -6,15 +6,22 @@ Make people laugh at a lazy commit message, then help them write a better one.
 
 ## What the user sees
 
-1. They type `fix stuff` in the Source Control message box.
-2. They click the flame button in the Source Control title bar, or run
-   **Commit Roast: Roast My Message**.
-3. A notification shows the roast, a score out of 10 and a suggested message.
-4. **Use suggestion** replaces the text in the box. **Roast again** shows
-   another line. Nothing is ever committed for them.
+```text
+> commit-roast "fix stuff"
+Score: 2/10
+"fix stuff". You left the detective work to future you.
+Try: fix(auth): update login
+```
 
-**Commit Roast: Roast Last Commit** does the same for the latest commit, but
-only shows the suggestion. It never rewrites history.
+| Command | What it does |
+| --- | --- |
+| `commit-roast "<message>"` | Roasts the message |
+| `commit-roast last` | Roasts the latest commit. Never rewrites history. |
+| `commit-roast install` | Adds a `commit-msg` Git hook to the current repository |
+| `commit-roast uninstall` | Removes that hook |
+
+The hook only prints a roast. It never blocks a commit. If the repository
+already has a `commit-msg` hook, `install` stops and leaves it alone.
 
 ## Rules
 
@@ -34,30 +41,34 @@ A clean message gets a compliment instead.
 ## Suggestions
 
 Suggestions come from the message and the paths of the changed files. For
-example, `fix stuff` with `src/auth/login.ts` staged becomes
+example, `fix stuff` with `src/auth/login.rs` staged becomes
 `fix(auth): update login`. The rules cannot know why a change was made, so the
 suggestion is a starting point to edit.
 
-## Settings
+## Spice level
 
-- `commitRoast.spiceLevel`: `mild`, `medium` (default) or `savage`
+`--spice mild`, `--spice medium` (default) or `--spice savage`. The
+`COMMIT_ROAST_SPICE` environment variable sets the default.
 
 Roasts target the message, never the person or any group.
 
 ## Structure
 
-- `src/core/`: rules, roasts and suggestions. Plain TypeScript with no `vscode`
-  import, so it can be unit tested quickly.
-- `src/extension.ts`: commands, notifications and access to the built-in Git
-  extension.
+- `src/lib.rs` and its modules: rules, roasts and suggestions. No Git or
+  terminal access, so they can be unit tested quickly.
+- `src/main.rs`: arguments and output.
+- `src/git.rs`: runs the installed `git` for staged files, the last commit and
+  the hook path.
 
-Tools: TypeScript, esbuild, ESLint and Vitest.
+The only dependency is `clap`, for arguments.
 
 ## Approaches considered
 
-- **Rules only (chosen):** offline, instant and private. Suggestions are simpler.
-- **LLM:** better suggestions, but needs an API key and sends code changes out.
-- **Git hook:** works in any editor, but is harder to install and has no buttons.
+- **Rust CLI with a Git hook (chosen):** one small program that works in any
+  editor or terminal. It has no buttons.
+- **VS Code extension with a Rust core:** has buttons, but still needs
+  JavaScript, WebAssembly tooling and a Marketplace release.
+- **LLM suggestions:** smarter, but need an API key and send code changes out.
 
 ## Not in v0.1.0
 
