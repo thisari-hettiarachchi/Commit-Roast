@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { after, before, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Engine } from "../src/engine.ts";
-import { describeSecret } from "../src/messages.ts";
+import { COMMIT_TYPES, describeSecret } from "../src/messages.ts";
 
 const extension = dirname(dirname(fileURLToPath(import.meta.url)));
 const engine = new Engine(extension);
@@ -99,4 +99,24 @@ test("finds secrets without repeating them", async () => {
     "api.ts:2: GitHub token",
   ]);
   assert.ok(!JSON.stringify(secrets).includes(token));
+});
+
+test("uses the type and the reason of the user", async () => {
+  const path = repository("hints");
+  writeFileSync(join(path, "login.ts"), "");
+  execFileSync("git", ["add", "."], { cwd: path });
+
+  const { message } = await engine.generate(path, undefined, {
+    type: "fix",
+    why: '--json "quotes" & %PATH% ලොගින්',
+  });
+  assert.equal(message, 'fix: add login\n\n--json "quotes" & %PATH% ලොගින්');
+});
+
+test("offers only types that the program knows", async () => {
+  const path = join(folder, "hints");
+  for (const type of COMMIT_TYPES) {
+    const { message } = await engine.generate(path, undefined, { type, why: "" });
+    assert.equal(message, `${type}: add login`);
+  }
 });

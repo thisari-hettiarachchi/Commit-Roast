@@ -2,6 +2,7 @@ use crate::files::{
     Change, ChangeKind, common_scope, common_type, display_name, file_name, is_scope_name,
     main_changes,
 };
+use crate::hints::Hints;
 use crate::lists::{list, lists_for_subject};
 use crate::message::{Typed, split_type, subject, words};
 use crate::rules::{check, is_shouting, is_too_short, is_vague};
@@ -13,6 +14,10 @@ use crate::verbs::{imperative_of, is_imperative};
 /// Keeps the user's words when they say something. Otherwise it describes the
 /// code or files that changed. A suggestion always passes every rule.
 pub fn suggest(message: &str, changes: &[Change]) -> Option<String> {
+    suggest_with(message, changes, &Hints::default())
+}
+
+pub(crate) fn suggest_with(message: &str, changes: &[Change], hints: &Hints) -> Option<String> {
     if check(message).is_empty() {
         return None;
     }
@@ -41,6 +46,7 @@ pub fn suggest(message: &str, changes: &[Change]) -> Option<String> {
                 description,
                 says_nothing,
                 changes,
+                hints,
             )
         })
         .find(|suggestion| check(suggestion).is_empty())
@@ -53,13 +59,18 @@ fn add_prefix(
     mut description: String,
     says_nothing: bool,
     changes: &[Change],
+    hints: &Hints,
 ) -> String {
     let prefix = match typed {
         Some(typed) => typed.prefix.to_string(),
         None => {
             let label_type = label.and_then(type_from_label);
-            let kind = label_type
-                .unwrap_or_else(|| guess_type(subject, &description, says_nothing, changes));
+            let kind = hints
+                .kind
+                .or(label_type)
+                .or_else(|| common_type(&main_changes(changes)))
+                .or_else(|| hints.guess_type())
+                .unwrap_or_else(|| guess_type(subject, &description, says_nothing));
             if kind == "fix" {
                 // "fix: fix crash" says the same thing twice.
                 if let Some(rest) = description.strip_prefix("fix ") {
@@ -99,16 +110,7 @@ fn type_from_label(label: &str) -> Option<&'static str> {
     }
 }
 
-fn guess_type(
-    subject: &str,
-    description: &str,
-    says_nothing: bool,
-    changes: &[Change],
-) -> &'static str {
-    if let Some(kind) = common_type(&main_changes(changes)) {
-        return kind;
-    }
-
+fn guess_type(subject: &str, description: &str, says_nothing: bool) -> &'static str {
     let words: Vec<String> = words(subject).collect();
     let mentions = |names: &[&str]| words.iter().any(|word| names.contains(&word.as_str()));
 

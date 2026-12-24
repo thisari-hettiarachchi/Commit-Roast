@@ -1,8 +1,12 @@
 mod common;
 
-use commit_roast::{Change, ChangeKind, split};
+use commit_roast::{Change, ChangeKind, Hints, Part};
 use common::{commit_roast, empty_repo, git, stdout, write};
 use serde_json::{Value, json};
+
+fn split(changes: &[Change]) -> Vec<Part> {
+    commit_roast::split(changes, &Hints::default())
+}
 
 fn edit(path: &str, line: &str) -> Change {
     Change {

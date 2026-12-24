@@ -15,6 +15,8 @@ Everything is rule-based and runs offline. No API key, no telemetry.
 
 ## Features
 
+- Takes the type from your branch, such as `fix/login-crash`, or from **Type**
+- Adds your reason to the message if you write one in **Why**
 - Lists what changed in each file: functions, settings, document sections and more
 - Roasts messages that have a problem, while you type
 - Warns before you commit a key, a password or a `.env` file
@@ -33,7 +35,7 @@ You can change all of them in the panel, under **Settings**.
 ## Good to know
 
 - Git must be installed, and the folder must be trusted.
-- The rules see what changed, not why. Read the message before you commit it.
+- The rules see what changed, not why. Give a reason in **Why**, and read the message before you commit it.
 - The secret check knows common formats only. No warning does not mean there is no secret.
 
 Found a problem? [Open an issue](https://github.com/thisari-hettiarachchi/Commit-Roast/issues).

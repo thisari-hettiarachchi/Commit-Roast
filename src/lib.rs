@@ -2,6 +2,7 @@
 
 mod details;
 mod files;
+mod hints;
 mod lists;
 mod message;
 mod roasts;
@@ -14,7 +15,8 @@ mod verbs;
 
 pub use details::generate;
 pub use files::{Change, ChangeKind};
-pub use message::{is_generated, subject, without_comments};
+pub use hints::Hints;
+pub use message::{TYPES, is_generated, subject, without_comments};
 pub use roasts::{Spice, roast};
 pub use rules::{Problem, check, score};
 pub use secrets::{Secret, find_secrets};

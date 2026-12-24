@@ -2,7 +2,7 @@
 
 import { execFile } from "node:child_process";
 import { delimiter, dirname, join } from "node:path";
-import type { Generated, Spice, Verdict } from "./messages.ts";
+import type { Generated, Hints, Spice, Verdict } from "./messages.ts";
 
 export class Engine {
   private readonly program: string;
@@ -13,8 +13,20 @@ export class Engine {
   }
 
   /** Lists the staged files and writes a message for them. */
-  async generate(repository: string, gitPath?: string): Promise<Generated> {
-    const output = await this.run(["generate", "--json"], repository, gitPath);
+  async generate(
+    repository: string,
+    gitPath?: string,
+    hints: Hints = { type: null, why: "" },
+  ): Promise<Generated> {
+    const args = ["generate", "--json"];
+    if (hints.type) {
+      args.push(`--type=${hints.type}`);
+    }
+    const why = hints.why.replaceAll("\0", "").trim();
+    if (why) {
+      args.push(`--why=${why}`);
+    }
+    const output = await this.run(args, repository, gitPath);
     return JSON.parse(output) as Generated;
   }
 

@@ -1,5 +1,5 @@
 /// The Conventional Commits types that count as a type.
-const TYPES: &[&str] = &[
+pub const TYPES: &[&str] = &[
     "build", "chore", "ci", "docs", "feat", "fix", "perf", "refactor", "revert", "style", "test",
 ];
 
