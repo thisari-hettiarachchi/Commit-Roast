@@ -1,7 +1,9 @@
 **
 !bin/**
 !dist/*.js
-!media/**
+!media/icon.png
+!media/icon.svg
+!media/panel.css
 !CHANGELOG.md
 !LICENSE
 !README.md

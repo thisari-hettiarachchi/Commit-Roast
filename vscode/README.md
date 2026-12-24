@@ -15,11 +15,13 @@ Everything is rule-based and runs offline. No API key, no telemetry.
 
 ## Features
 
-- Takes the type from your branch, such as `fix/login-crash`, or from **Type**
-- Lists what changed in each file: functions, settings, document sections and more
-- Roasts messages that have a problem, while you type
-- Warns before you commit a key, a password or a `.env` file
-- Suggests separate commits for unrelated files. Pick one to commit only its files, and the rest stay staged.
+- 📝 **Message Generator** – Lists what changed in each file: functions, settings, document sections and more.
+- 🔥 **Roasts and Scores** – Roasts messages that have a problem while you type, and stays quiet when they are good.
+- 🏷️ **Smart Type** – Takes the type from your branch, such as `fix/login-crash`, or lets you choose it.
+- 🔐 **Secret Warning** – Warns before you commit a key, a password or a `.env` file.
+- ✂️ **Split Suggestion** – Suggests separate commits for unrelated files. Pick one to commit only its files, and the rest stay staged.
+- 🎨 **Themes** – Auto, Ember, Ocean, Forest and Candy, with your own accent colour.
+- 🌶️ **Spice Levels** – Mild, medium or savage.
 
 ## Settings
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- New flame icon for the extension and the activity bar
+- Describes all features on the extension page
+- Updates the build tools
+
 ## 0.1.0
 
 First release.

@@ -1,13 +1,13 @@
 {
   "name": "commit-roast",
   "displayName": "Commit Roast",
-  "description": "Generates commit messages from your staged files and roasts the bad ones. Offline, no API key.",
-  "version": "0.1.0",
+  "description": "Writes commit messages from your staged files, roasts the bad ones, warns about secrets and suggests how to split a commit. Offline, no API key.",
+  "version": "0.1.1",
   "publisher": "thisari-hettiarachchi",
   "license": "MIT",
   "icon": "media/icon.png",
   "galleryBanner": {
-    "color": "#1d1512",
+    "color": "#0b0a0d",
     "theme": "dark"
   },
   "private": true,
@@ -31,7 +31,10 @@
     "commit",
     "commit message",
     "conventional commits",
-    "generator"
+    "generator",
+    "secrets",
+    "split commit",
+    "roast"
   ],
   "main": "./dist/extension.js",
   "activationEvents": [],
@@ -136,6 +139,9 @@
     "@types/vscode": "1.100.0",
     "@vscode/vsce": "4.1.1",
     "esbuild": "0.28.2",
-    "typescript": "6.0.3"
+    "typescript": "7.1.2"
+  },
+  "overrides": {
+    "minimatch": "11.0.22"
   }
 }
