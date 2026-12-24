@@ -135,7 +135,11 @@ fn first_line(header: &str) -> Option<usize> {
 }
 
 fn known_key(line: &str) -> Option<&'static str> {
-    if line.contains("-----BEGIN ") && line.contains("PRIVATE KEY") {
+    let header = line.split_once("-----BEGIN ").map(|(_, rest)| rest);
+    if header
+        .and_then(|rest| rest.split_once("-----"))
+        .is_some_and(|(name, _)| name.contains("PRIVATE KEY"))
+    {
         return Some("private key");
     }
     KNOWN_KEYS.iter().find_map(|&(start, length, kind)| {

@@ -80,6 +80,7 @@ fn ignores_text_that_only_looks_like_a_secret() {
         "https://example.com/a:b@c",
         ".sk-fading-circle-container-with-a-very-long-name {",
         "-----BEGIN PUBLIC KEY-----",
+        "line.contains(\"-----BEGIN \") && line.contains(\"PRIVATE KEY\")",
         "const tokenizer = \"cl100kBaseEncodingModel\";",
         "සිංහල පෙළ: \"මුරපදය\"",
     ] {

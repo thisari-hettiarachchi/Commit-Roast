@@ -52,7 +52,7 @@ fn generate_has_json_output() {
     let repo = empty_repo("generate-json");
     assert_eq!(
         json_of(&stdout(&repo, &["generate", "--json"])),
-        json!({ "message": null, "files": [], "secrets": [] })
+        json!({ "message": null, "files": [], "secrets": [], "parts": [] })
     );
 
     write(&repo, "src/auth/login.rs", "");
@@ -63,6 +63,7 @@ fn generate_has_json_output() {
             "message": "feat(auth): add login",
             "files": [{ "path": "src/auth/login.rs", "change": "added" }],
             "secrets": [],
+            "parts": [],
         })
     );
 }

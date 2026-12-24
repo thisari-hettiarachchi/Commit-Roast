@@ -81,6 +81,19 @@ values of names such as `API_KEY`. The place and kind are shown, never the secre
 
 This knows common formats only, so no warning does not mean there is no secret.
 
+## Splitting
+
+If the staged files look like separate tasks, `commit-roast generate` and the panel
+suggest a commit for each. Docs, CI and unrelated areas of the code are separate.
+Tests, build files and the docs inside a folder follow the code they belong to.
+
+Code is split only if nothing connects it: another area, other names, and no
+changed line that mentions the other file. A wrong split could leave a commit that
+does not build, so in doubt the files stay together.
+
+In the panel, **Commit** can take one part. Git makes that commit from a copy of the
+index, so the other files stay staged all the time, even if VS Code closes halfway.
+
 ## Spice level
 
 `--spice mild`, `--spice medium` (default) or `--spice savage`. The

@@ -39,6 +39,7 @@ test("generates a message for the staged files", async () => {
     message: "feat(auth): add පිවිසුම",
     files: [{ path: "src/auth/පිවිසුම.ts", change: "added" }],
     secrets: [],
+    parts: [],
   });
 });
 
@@ -47,6 +48,7 @@ test("has no message if nothing is staged", async () => {
     message: null,
     files: [],
     secrets: [],
+    parts: [],
   });
 });
 

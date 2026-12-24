@@ -13,11 +13,21 @@ export interface Secret {
   kind: string;
 }
 
+/** One of the commits that the staged files could be split into. */
+export interface Part {
+  message: string;
+  files: string[];
+  /** The files, and where moved files were before. */
+  paths: string[];
+}
+
 /** The JSON that `commit-roast generate --json` prints. */
 export interface Generated {
   message: string | null;
   files: ChangedFile[];
   secrets: Secret[];
+  /** Empty if one commit is fine. */
+  parts: Part[];
 }
 
 /** What the extension was doing when something went wrong. */
@@ -60,6 +70,7 @@ export type ToPanel =
       type: "files";
       files: ChangedFile[] | null;
       secrets: Secret[];
+      parts: Part[];
       repository: string | null;
     }
   | { type: "generated"; message: string | null }
@@ -77,7 +88,8 @@ export type FromPanel =
   | { type: "generate" }
   | { type: "judge"; message: string }
   | { type: "use"; message: string }
-  | { type: "commit"; message: string }
+  /** `paths` is null to commit every staged file. */
+  | { type: "commit"; message: string; paths: string[] | null }
   | { type: "openSourceControl" }
   | { type: "setTheme"; theme: Theme }
   | { type: "setAccentColor"; color: string }
