@@ -6,8 +6,8 @@
 
 **Roasts your bad Git commit messages, then writes a better one.**
 
-[![Total Downloads](https://img.shields.io/github/downloads/thisari-hettiarachchi/Commit-Roast/total?label=Downloads&color=ff7a3d)](https://github.com/thisari-hettiarachchi/Commit-Roast/releases)
-[![Latest Release](https://img.shields.io/github/v/release/thisari-hettiarachchi/Commit-Roast?label=Release&color=ff7a3d)](https://github.com/thisari-hettiarachchi/Commit-Roast/releases/latest)
+[![Total Downloads](https://img.shields.io/github/downloads/thisari-hettiarachchi/Commit-Roast/total?label=Downloads&color=ff7a3d&cacheSeconds=3600)](https://github.com/thisari-hettiarachchi/Commit-Roast/releases)
+[![Latest Release](https://img.shields.io/github/v/release/thisari-hettiarachchi/Commit-Roast?label=Release&color=ff7a3d&cacheSeconds=3600)](https://github.com/thisari-hettiarachchi/Commit-Roast/releases/latest)
 [![CI](https://github.com/thisari-hettiarachchi/Commit-Roast/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/thisari-hettiarachchi/Commit-Roast/actions/workflows/ci.yml)
 [![Rust 1.85+](https://img.shields.io/badge/Rust-1.85%2B-b7410e?logo=rust&logoColor=white)](https://www.rust-lang.org)
 [![TypeScript](https://img.shields.io/badge/Extension-TypeScript-3178c6?logo=typescript&logoColor=white)](vscode)
