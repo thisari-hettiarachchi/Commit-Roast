@@ -47,3 +47,33 @@ pub(crate) fn words(text: &str) -> impl Iterator<Item = String> + '_ {
         })
         .filter(|word| !word.is_empty())
 }
+
+/// Returns true for messages that Git or GitHub writes, such as merges.
+pub fn is_generated(message: &str) -> bool {
+    [
+        "Merge branch ",
+        "Merge branches ",
+        "Merge commit ",
+        "Merge pull request ",
+        "Merge remote-tracking branch ",
+        "Merge tag ",
+        "Revert \"",
+        "Reapply \"",
+        "amend! ",
+        "fixup! ",
+        "squash! ",
+    ]
+    .iter()
+    .any(|start| subject(message).starts_with(start))
+}
+
+/// Removes what Git adds to the message file: comments, and the diff that
+/// `git commit --verbose` puts below a scissors line.
+pub fn without_comments(message: &str) -> String {
+    message
+        .lines()
+        .take_while(|line| !line.contains("------------------------ >8 ------------------------"))
+        .filter(|line| !line.starts_with('#'))
+        .collect::<Vec<_>>()
+        .join("\n")
+}

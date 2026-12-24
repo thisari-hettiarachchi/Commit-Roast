@@ -18,12 +18,16 @@ Try: fix(auth): update login
 | Command | What it does |
 | --- | --- |
 | `commit-roast "<message>"` | Roasts the message |
-| `commit-roast last` | Roasts the latest commit. Never rewrites history. |
+| `commit-roast last` | Roasts the latest commit that is not a merge. Never rewrites history. |
 | `commit-roast install` | Adds a `commit-msg` Git hook to the current repository |
 | `commit-roast uninstall` | Removes that hook |
 
-The hook only prints a roast. It never blocks a commit. If the repository
-already has a `commit-msg` hook, `install` stops and leaves it alone.
+The hook only prints a roast. It never blocks a commit. `install` and `uninstall`
+leave a `commit-msg` hook alone if commit-roast did not write it, or if someone
+edited it. `install` also stops if `core.hooksPath` is set, because that folder can
+be shared between repositories.
+
+Messages that Git writes, such as merges, reverts and fixups, are not roasted.
 
 ## Rules
 
@@ -66,7 +70,8 @@ Roasts target the message, never the person or any group.
   terminal access, so they can be unit tested quickly.
 - `src/main.rs`: arguments and output.
 - `src/git.rs`: runs the installed `git` for staged files, the last commit and
-  the hook path.
+  the hooks folder.
+- `src/hook.rs`: adds and removes the hook.
 
 The only dependency is `clap`, for arguments.
 
