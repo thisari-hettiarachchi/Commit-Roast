@@ -1,0 +1,25 @@
+[package]
+name = "commit-roast"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+description = "Roasts your bad Git commit messages, then suggests a better one. Offline, no API key."
+license = "MIT"
+repository = "https://github.com/thisari-hettiarachchi/Commit-Roast"
+readme = "README.md"
+keywords = ["git", "commit", "cli", "conventional-commits", "humor"]
+categories = ["command-line-utilities", "development-tools"]
+
+[dependencies]
+clap = { version = "4.6", features = ["derive"] }
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = "warn"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
