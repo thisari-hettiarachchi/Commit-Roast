@@ -5,10 +5,19 @@ export interface ChangedFile {
   change: "added" | "modified" | "deleted" | "renamed";
 }
 
+/** A place that seems to hold a key or password. It never has the secret itself. */
+export interface Secret {
+  path: string;
+  /** Null if the whole file is the problem. */
+  line: number | null;
+  kind: string;
+}
+
 /** The JSON that `commit-roast generate --json` prints. */
 export interface Generated {
   message: string | null;
   files: ChangedFile[];
+  secrets: Secret[];
 }
 
 /** What the extension was doing when something went wrong. */
@@ -21,6 +30,11 @@ export interface Verdict {
   roast: string;
   problems: string[];
   suggestion: string | null;
+}
+
+/** Says where a secret is, such as "src/api.ts:12: GitHub token". */
+export function describeSecret({ path, line, kind }: Secret): string {
+  return line === null ? `${path}: ${kind}` : `${path}:${line}: ${kind}`;
 }
 
 export const THEMES = ["auto", "ember", "ocean", "forest", "candy"] as const;
@@ -42,13 +56,20 @@ export type ToPanel =
    * `files` is null if there is no repository. `repository` is its name if there
    * are several, so it is clear where a commit goes.
    */
-  | { type: "files"; files: ChangedFile[] | null; repository: string | null }
+  | {
+      type: "files";
+      files: ChangedFile[] | null;
+      secrets: Secret[];
+      repository: string | null;
+    }
   | { type: "generated"; message: string | null }
   /** `message` is the text that was judged, to recognise an old answer. */
   | { type: "verdict"; message: string; verdict: Verdict }
   | { type: "used" }
   | { type: "committing" }
   | { type: "committed" }
+  /** The user chose not to commit after a warning. */
+  | { type: "notCommitted" }
   | { type: "error"; during: Task; text: string };
 
 export type FromPanel =

@@ -3,10 +3,19 @@ import { basename } from "node:path";
 import * as vscode from "vscode";
 import type { Engine } from "./engine.ts";
 import type { GitApi, Repository } from "./git.ts";
-import type { FromPanel, Settings, Task, ToPanel } from "./messages.ts";
+import {
+  describeSecret,
+  type FromPanel,
+  type Secret,
+  type Settings,
+  type Task,
+  type ToPanel,
+} from "./messages.ts";
 import { isAccentColor, isSpice, isTheme, readSettings } from "./settings.ts";
 
 const REFRESH_DELAY = 200;
+/** Keeps the warning before a commit small enough to read. */
+const MAX_SECRETS = 5;
 
 /** The view behind the icon in the activity bar. */
 export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
@@ -190,7 +199,7 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
     const repository = repositories.find((each) => each.ui.selected) ?? repositories[0];
     if (!repository) {
       this.shown = undefined;
-      this.send({ type: "files", files: null, repository: null });
+      this.send({ type: "files", files: null, secrets: [], repository: null });
       return;
     }
 
@@ -199,7 +208,12 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
       if (request === this.latestRequest) {
         this.shown = repository;
         const name = repositories.length > 1 ? basename(repository.rootUri.fsPath) : null;
-        this.send({ type: "files", files: result.files, repository: name });
+        this.send({
+          type: "files",
+          files: result.files,
+          secrets: result.secrets,
+          repository: name,
+        });
       }
       // An answer to a click is always shown, even if the files changed since.
       if (withMessage) {
@@ -243,12 +257,18 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
     this.isCommitting = true;
     let result: ToPanel;
     try {
-      await repository.commit(message);
-      // The same text in Source Control has done its job. Other text is kept.
-      if (repository.inputBox.value === message) {
-        repository.inputBox.value = "";
+      // Looks again, because the files on screen can be a moment old.
+      const { secrets } = await this.engine.generate(repository.rootUri.fsPath, this.git.git.path);
+      if (secrets.length === 0 || (await confirmSecrets(secrets))) {
+        await repository.commit(message);
+        // The same text in Source Control has done its job. Other text is kept.
+        if (repository.inputBox.value === message) {
+          repository.inputBox.value = "";
+        }
+        result = { type: "committed" };
+      } else {
+        result = { type: "notCommitted" };
       }
-      result = { type: "committed" };
     } catch (error) {
       result = { type: "error", during: "commit", text: textOf(error) };
     }
@@ -306,6 +326,24 @@ export class Panel implements vscode.WebviewViewProvider, vscode.Disposable {
 </body>
 </html>`;
   }
+}
+
+/** Returns true if the user wants to commit anyway. */
+async function confirmSecrets(secrets: Secret[]): Promise<boolean> {
+  const places = secrets.slice(0, MAX_SECRETS).map(describeSecret);
+  if (secrets.length > MAX_SECRETS) {
+    places.push(`and ${secrets.length - MAX_SECRETS} more`);
+  }
+  const commitAnyway = "Commit anyway";
+  const choice = await vscode.window.showWarningMessage(
+    "These staged files may hold secrets. Commit them?",
+    {
+      modal: true,
+      detail: `${places.join("\n")}\n\nOnce pushed, a secret stays in the history even if you delete it later.`,
+    },
+    commitAnyway,
+  );
+  return choice === commitAnyway;
 }
 
 /** Git says why it failed in `stderr`, and only "Failed to execute git" in `message`. */
