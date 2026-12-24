@@ -9,6 +9,6 @@ mod verbs;
 
 pub use files::{Change, ChangeKind};
 pub use message::{is_generated, subject, without_comments};
-pub use roasts::roast;
+pub use roasts::{Spice, roast};
 pub use rules::{Problem, check, score};
 pub use suggest::suggest;

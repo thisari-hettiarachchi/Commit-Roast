@@ -61,6 +61,8 @@ point to edit.
 
 `--spice mild`, `--spice medium` (default) or `--spice savage`. The
 `COMMIT_ROAST_SPICE` environment variable sets the default.
+`commit-roast install --spice savage` writes the level into the hook of that
+repository, so it applies to every new commit there.
 
 Roasts target the message, never the person or any group.
 
