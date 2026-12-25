@@ -5,8 +5,8 @@
 
 use crate::details::generate;
 use crate::files::{
-    Change, GENERIC_FOLDERS, GENERIC_STEMS, common_type, file_name, folders, is_lock_file,
-    main_changes, type_of,
+    Change, GENERIC_FOLDERS, GENERIC_STEMS, LAYER_FOLDERS, common_type, file_name, folders,
+    is_lock_file, main_changes, type_of,
 };
 use crate::hints::Hints;
 
@@ -15,43 +15,6 @@ const MAX_AREAS: usize = 4;
 
 /// Short names, such as "app", are found in too many lines to prove anything.
 const MIN_STEM_CHARS: usize = 4;
-
-/// Folders named after a kind of code. One task often touches several of them.
-const LAYER_FOLDERS: &[&str] = &[
-    "api",
-    "assets",
-    "common",
-    "components",
-    "config",
-    "controllers",
-    "core",
-    "handlers",
-    "helpers",
-    "hooks",
-    "interfaces",
-    "layouts",
-    "middleware",
-    "migrations",
-    "models",
-    "pages",
-    "public",
-    "repositories",
-    "routers",
-    "routes",
-    "schemas",
-    "screens",
-    "scripts",
-    "services",
-    "shared",
-    "static",
-    "store",
-    "stores",
-    "styles",
-    "templates",
-    "types",
-    "utils",
-    "views",
-];
 
 /// One of the commits that the staged files could be split into.
 #[derive(Clone, Debug, PartialEq, Eq)]

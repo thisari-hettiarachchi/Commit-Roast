@@ -66,14 +66,26 @@ subject: functions, document sections, styles, and the names of settings and
 packages. Values of settings are never shown, because they can be secret. Files
 with nothing to name are listed by name only.
 
-The files show what changed, not why, so the rest comes from the user. The type is
+New comments in edited code often say why, so they replace the names of their file in
+that list. A comment such as `Skip users without a name` can also be the subject, if
+no code was added, removed or renamed. Only plain sentences are used: no code, no
+`name: value`, and nothing that looks like a secret. Comments in tests, new files and
+documentation comments are left out.
+
+A new migration such as `0004_login_attempts.sql` gives the subject its name, if the
+other files use the same words. Its first comment comes first in the list. The
+folder of a migration is never the scope while there is other code.
+
+Without such comments the files show what changed, not why, so the rest comes from
+the user. The type is
 the first of these that is known:
 
 1. The type that the user chose (`--type`, or **Type** in the panel)
 2. The kind of files, if they are all docs, tests, CI or build files
 3. `fix`, if the reason has a word such as "crashed" or "wrong"
 4. The branch, such as `fix/login-crash`
-5. A guess from the change: new code is `feat`, removed code is `refactor`
+5. A guess from the change: new code is `feat`, removed code is `refactor`, and an
+   edit that raises more errors, explains a failure or sets a limit is `fix`
 
 The reason (`--why`, only in the terminal) stands below the subject. If the files are
 split, the type and the reason belong to the code.

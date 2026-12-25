@@ -5,9 +5,12 @@
 
 use std::fmt::Display;
 
-use crate::files::{Change, ChangeKind, extension, file_name, is_lock_file, is_test, main_changes};
+use crate::files::{
+    Change, ChangeKind, extension, file_name, is_lock_file, is_test, main_changes, migration_name,
+};
 use crate::hints::Hints;
 use crate::lists::list;
+use crate::notes::{notes, notes_in};
 use crate::suggest::suggest_with;
 use crate::symbols::{Symbol, collect, is_code, is_rename, surrounding};
 
@@ -22,6 +25,8 @@ const GENERIC_KEYS: &[&str] = &[
 ];
 
 /// Writes a whole message: a subject, the reason, and a list of what changed.
+///
+/// New comments that explain the code stand in for the names in their files.
 ///
 /// Returns `None` if there is nothing useful to say.
 pub fn generate(changes: &[Change], hints: &Hints) -> Option<String> {
@@ -38,7 +43,23 @@ pub fn generate(changes: &[Change], hints: &Hints) -> Option<String> {
         .filter(|change| !is_main(change) && !is_lock_file(&change.path));
     let files: Vec<&Change> = main.iter().copied().chain(others).collect();
 
-    if let [only] = files.as_slice() {
+    let notes = notes(&files);
+    // A comment that is already the subject would only repeat it.
+    let is_subject = |note: &str| {
+        let end = format!(": {}", note.to_lowercase());
+        subject.to_lowercase().ends_with(&end)
+    };
+    let explained: Vec<&String> = notes.iter().filter(|note| !is_subject(note)).collect();
+    let files: Vec<&Change> = files
+        .into_iter()
+        // A migration has to be run, so it is always listed.
+        .filter(|change| migration_name(&change.path).is_some() || notes_in(change).is_empty())
+        .collect();
+    if explained.is_empty() && files.is_empty() {
+        return Some(message);
+    }
+
+    if let ([], [only]) = (notes.as_slice(), files.as_slice()) {
         let named = named_changes(only).describe();
         let is_repeat = named.is_none_or(|named| subject.ends_with(&format!(": {named}")));
         if is_repeat && only.kind != ChangeKind::Renamed {
@@ -47,6 +68,9 @@ pub fn generate(changes: &[Change], hints: &Hints) -> Option<String> {
     }
 
     message.push('\n');
+    for note in explained {
+        message.push_str(&format!("\n- {note}"));
+    }
     for change in files.iter().take(MAX_FILES) {
         let name = file_name(&change.path);
         let is_repeated = files

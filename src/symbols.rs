@@ -176,6 +176,7 @@ pub(crate) fn surrounding(patch: &str, extension: &str) -> Vec<String> {
                 definition(above, extension)
                     .map(|symbol| symbol.name)
                     .or_else(|| implemented_type(above, extension))
+                    .or_else(|| constant(above, extension))
             });
         found.extend(name.filter(|name| !found.contains(name)));
     }
@@ -190,6 +191,16 @@ fn implemented_type(line: &str, extension: &str) -> Option<String> {
     name.chars()
         .all(|c| c.is_alphanumeric() || c == '_')
         .then(|| name.to_string())
+}
+
+/// Returns `ROLES` for the line `export const ROLES: Roles = {`.
+fn constant(line: &str, extension: &str) -> Option<String> {
+    let line = Some(line).filter(|_| SCRIPT_EXTENSIONS.contains(&extension))?;
+    let rest = line.strip_prefix("export ").unwrap_or(line);
+    let rest = rest.strip_prefix("const ")?;
+    let end = rest.find(|c: char| !(c.is_alphanumeric() || c == '_' || c == '$'))?;
+    let is_group = rest.ends_with(['{', '[']);
+    (is_group && end > 1).then(|| rest[..end].to_string())
 }
 
 /// Reads a line such as `pub fn login(` or `export class Session {`.

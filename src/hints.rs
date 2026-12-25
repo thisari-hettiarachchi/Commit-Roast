@@ -36,6 +36,10 @@ const FIX_WORDS: &[&str] = &[
     "wrong",
 ];
 
+pub(crate) fn sounds_like_a_fix(text: &str) -> bool {
+    words(text).any(|word| FIX_WORDS.contains(&word.as_str()))
+}
+
 impl Hints<'_> {
     /// The reason on one line, or nothing if there is none.
     pub(crate) fn reason_line(&self) -> Option<String> {
@@ -45,7 +49,7 @@ impl Hints<'_> {
 
     /// Guesses the type from the reason, then from the branch.
     pub(crate) fn guess_type(&self) -> Option<&'static str> {
-        if words(self.reason).any(|word| FIX_WORDS.contains(&word.as_str())) {
+        if sounds_like_a_fix(self.reason) {
             return Some("fix");
         }
         // Docs, tests and CI are left out, because the files show those better.

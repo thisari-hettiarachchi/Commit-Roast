@@ -28,7 +28,7 @@ It works as a VS Code extension or in the terminal. Everything is rule-based and
 
 ## ✨ Features
 
-- 📝 **Message Generator** – Lists what changed in each file: functions, settings, document sections and more.
+- 📝 **Message Generator** – Lists what changed in each file, and uses your new code comments to say why.
 - 🔥 **Roasts and Scores** – Roasts messages that have a problem while you type, and stays quiet when they are good.
 - 🏷️ **Smart Type** – Takes the type from your branch, such as `fix/login-crash`, or lets you choose it.
 - 🔐 **Secret Warning** – Warns before you commit a key, a password or a `.env` file.

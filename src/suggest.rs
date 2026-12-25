@@ -5,6 +5,7 @@ use crate::files::{
 use crate::hints::Hints;
 use crate::lists::{list, lists_for_subject};
 use crate::message::{Typed, split_type, subject, words};
+use crate::notes::{describe_migration, describe_notes, handles_failure, sets_a_limit};
 use crate::rules::{check, is_shouting, is_too_short, is_vague};
 use crate::symbols::describe_symbols;
 use crate::verbs::{imperative_of, is_imperative};
@@ -31,7 +32,13 @@ pub(crate) fn suggest_with(message: &str, changes: &[Change], hints: &Hints) -> 
 
     let says_nothing = is_vague(text) || is_too_short(text);
     let descriptions = if says_nothing {
-        [describe_symbols(changes), describe_files(changes)].concat()
+        [
+            describe_migration(changes).into_iter().collect(),
+            describe_symbols(changes),
+            describe_notes(&main_changes(changes)),
+            describe_files(changes),
+        ]
+        .concat()
     } else {
         vec![tidy(text)]
     };
@@ -70,7 +77,17 @@ fn add_prefix(
                 .or(label_type)
                 .or_else(|| common_type(&main_changes(changes)))
                 .or_else(|| hints.guess_type())
-                .unwrap_or_else(|| guess_type(subject, &description, says_nothing));
+                .unwrap_or_else(|| {
+                    let guess = guess_type(subject, &description, says_nothing);
+                    let is_unsure = guess == "chore" && says_nothing;
+                    let all: Vec<&Change> = changes.iter().collect();
+                    if is_unsure && (handles_failure(&main_changes(changes)) || sets_a_limit(&all))
+                    {
+                        "fix"
+                    } else {
+                        guess
+                    }
+                });
             if kind == "fix" {
                 // "fix: fix crash" says the same thing twice.
                 if let Some(rest) = description.strip_prefix("fix ") {

@@ -5,6 +5,7 @@ mod files;
 mod hints;
 mod lists;
 mod message;
+mod notes;
 mod roasts;
 mod rules;
 mod secrets;

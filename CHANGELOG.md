@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Uses new code comments to say what changed and why, instead of only naming functions
+- Uses the name and first comment of a database migration to say what changed
+- Finds the scope when most files share a folder name, such as `payments`
+- Uses the type `fix` when an edit adds error handling or takes a permission away
+- Recognises test files such as `test-login.mjs`
 - Changes the license from MIT to the GNU General Public License v3.0
 
 ## 0.1.1
