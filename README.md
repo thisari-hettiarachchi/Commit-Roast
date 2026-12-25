@@ -43,17 +43,38 @@ You need [Git](https://git-scm.com), and VS Code 1.100 or newer for the extensio
 
 ### 🧩 VS Code Extension
 
-1. Download the `.vsix` file for your system from [Releases](https://github.com/thisari-hettiarachchi/Commit-Roast/releases/latest).
-2. In VS Code, open the Extensions view, choose **Install from VSIX** in the `...` menu and pick the file.
-3. Click the flame in the activity bar, stage your files and press **Generate message**.
-4. Read the message, then press **Use** to copy it to Source Control, or **Commit**.
+You do not need the Marketplace. Download the file here and install it yourself.
 
-| System                      | File ends with      |
-| --------------------------- | ------------------- |
-| 🪟 Windows                  | `win32-x64.vsix`    |
-| 🍎 macOS with Apple silicon | `darwin-arm64.vsix` |
-| 🍎 macOS with Intel         | `darwin-x64.vsix`   |
-| 🐧 Linux                    | `linux-x64.vsix`    |
+**1. Download the file for your system**
+
+| System                      | File                                                                                                                                                |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🪟 Windows                  | [Download `win32-x64.vsix`](https://github.com/thisari-hettiarachchi/Commit-Roast/releases/download/v0.1.1/commit-roast-0.1.1-win32-x64.vsix)       |
+| 🍎 macOS with Apple silicon | [Download `darwin-arm64.vsix`](https://github.com/thisari-hettiarachchi/Commit-Roast/releases/download/v0.1.1/commit-roast-0.1.1-darwin-arm64.vsix) |
+| 🍎 macOS with Intel         | [Download `darwin-x64.vsix`](https://github.com/thisari-hettiarachchi/Commit-Roast/releases/download/v0.1.1/commit-roast-0.1.1-darwin-x64.vsix)     |
+| 🐧 Linux                    | [Download `linux-x64.vsix`](https://github.com/thisari-hettiarachchi/Commit-Roast/releases/download/v0.1.1/commit-roast-0.1.1-linux-x64.vsix)       |
+
+These links are for version 0.1.1. Newer versions are in [Releases](https://github.com/thisari-hettiarachchi/Commit-Roast/releases/latest).
+
+**2. Install it in VS Code**
+
+1. Open the Extensions view with `Ctrl+Shift+X`, or `Cmd+Shift+X` on macOS.
+2. Click the `...` menu at the top of the view and choose **Install from VSIX...**.
+3. Pick the file you downloaded. Reload VS Code if it asks.
+
+Or install it from a terminal, in the folder with the file. Use the name of your file:
+
+```sh
+code --install-extension commit-roast-0.1.1-win32-x64.vsix
+```
+
+**3. Use it**
+
+1. Open a Git repository and click the flame in the activity bar.
+2. Stage your files and press **Generate message**.
+3. Read the message, then press **Use** to copy it to Source Control, or **Commit**.
+
+To update, download the newer file and install it the same way.
 
 ### 💻 Terminal
 
