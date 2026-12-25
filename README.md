@@ -14,7 +14,7 @@
 [![Windows, macOS and Linux](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-444444)](https://github.com/thisari-hettiarachchi/Commit-Roast/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-2ea44f)](LICENSE)
 
-[![Download the VS Code extension](https://img.shields.io/badge/Download-VS%20Code%20Extension-ff7a3d?style=for-the-badge)](https://github.com/thisari-hettiarachchi/Commit-Roast/releases/latest)
+[![Install the VS Code extension](https://img.shields.io/badge/Install-VS%20Code%20Extension-ff7a3d?style=for-the-badge)](https://marketplace.visualstudio.com/items?itemName=thisari-hettiarachchi.commit-roast)
 [![Download the terminal app](https://img.shields.io/badge/Download-Terminal%20App-444444?style=for-the-badge)](https://github.com/thisari-hettiarachchi/Commit-Roast/releases/latest)
 
 <img width="1672" height="941" alt="Commit Roast_ Neon Git Extension Promo" src="https://github.com/user-attachments/assets/37662189-5b00-4c14-bd8b-8a171440954b" />
@@ -43,7 +43,19 @@ You need [Git](https://git-scm.com), and VS Code 1.100 or newer for the extensio
 
 ### 🧩 VS Code Extension
 
-You do not need the Marketplace. Download the file here and install it yourself.
+Install [Commit Roast from the VS Code Marketplace](https://marketplace.visualstudio.com/items?itemName=thisari-hettiarachchi.commit-roast), or search for `Commit Roast` in the Extensions view. You can also install it from a terminal:
+
+```sh
+code --install-extension thisari-hettiarachchi.commit-roast
+```
+
+**Use it**
+
+1. Open a Git repository and click the flame in the activity bar.
+2. Stage your files and press **Generate message**.
+3. Read the message, then press **Use** to copy it to Source Control, or **Commit**.
+
+#### Install without the Marketplace
 
 **1. Download the file for your system**
 
@@ -67,12 +79,6 @@ Or install it from a terminal, in the folder with the file. Use the name of your
 ```sh
 code --install-extension commit-roast-0.1.1-win32-x64.vsix
 ```
-
-**3. Use it**
-
-1. Open a Git repository and click the flame in the activity bar.
-2. Stage your files and press **Generate message**.
-3. Read the message, then press **Use** to copy it to Source Control, or **Commit**.
 
 To update, download the newer file and install it the same way.
 
