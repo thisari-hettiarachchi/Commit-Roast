@@ -40,3 +40,7 @@ You can change all of them in the panel, under **Settings**.
 - The secret check knows common formats only. No warning does not mean there is no secret.
 
 Found a problem? [Open an issue](https://github.com/thisari-hettiarachchi/Commit-Roast/issues).
+
+## License
+
+[GNU General Public License v3.0](https://github.com/thisari-hettiarachchi/Commit-Roast/blob/main/LICENSE). Copyright (C) 2026 Thisari Hettiarachchi. The source code is on [GitHub](https://github.com/thisari-hettiarachchi/Commit-Roast).

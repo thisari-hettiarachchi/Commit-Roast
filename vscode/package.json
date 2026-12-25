@@ -4,7 +4,7 @@
   "description": "Writes commit messages from your staged files, roasts the bad ones, warns about secrets and suggests how to split a commit. Offline, no API key.",
   "version": "0.1.1",
   "publisher": "thisari-hettiarachchi",
-  "license": "MIT",
+  "license": "GPL-3.0-only",
   "icon": "media/icon.png",
   "galleryBanner": {
     "color": "#0b0a0d",
