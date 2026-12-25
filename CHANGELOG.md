@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Changes the license from MIT to the GNU General Public License v3.0
+
 ## 0.1.1
 
 - New flame icon for the extension and the activity bar

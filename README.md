@@ -12,7 +12,7 @@
 [![Rust 1.85+](https://img.shields.io/badge/Rust-1.85%2B-b7410e?logo=rust&logoColor=white)](https://www.rust-lang.org)
 [![TypeScript](https://img.shields.io/badge/Extension-TypeScript-3178c6?logo=typescript&logoColor=white)](vscode)
 [![Windows, macOS and Linux](https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-444444)](https://github.com/thisari-hettiarachchi/Commit-Roast/releases/latest)
-[![License: MIT](https://img.shields.io/badge/License-MIT-2ea44f)](LICENSE)
+[![License: GPL v3](https://img.shields.io/badge/License-GPL%20v3-2ea44f)](LICENSE)
 
 [![Install the VS Code extension](https://img.shields.io/badge/Install-VS%20Code%20Extension-ff7a3d?style=for-the-badge)](https://marketplace.visualstudio.com/items?itemName=thisari-hettiarachchi.commit-roast)
 [![Download the terminal app](https://img.shields.io/badge/Download-Terminal%20App-444444?style=for-the-badge)](https://github.com/thisari-hettiarachchi/Commit-Roast/releases/latest)
@@ -197,7 +197,11 @@ Some ideas for later:
 
 ## 📄 License
 
-[MIT](LICENSE)
+Copyright (C) 2026 Thisari Hettiarachchi
+
+Commit Roast is free software under the [GNU General Public License v3.0](LICENSE). You can use, change and share it. If you share a changed version, you must share its source code under the same license. It comes with no warranty.
+
+The files published as version 0.1.1 are still under the MIT License.
 
 <div align="center">
 
